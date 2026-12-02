@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course enquiry | Neeti Institute</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18342b;background:#edf3ee;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;padding:clamp(1rem,6vw,5rem) 1rem}
+main{max-width:38rem;margin:auto;padding:clamp(1.35rem,5vw,3rem);background:white;border:1px solid #cfded4;border-radius:1.25rem}
+header p{margin:0;color:#305b4b;font-weight:700}h1{margin:.5rem 0;font-size:clamp(2rem,7vw,3rem);letter-spacing:-.045em}
+header h1+p{font-weight:400;margin-bottom:2rem;color:#43564e}
+form{display:grid;gap:1rem}label{display:grid;gap:.4rem;font-weight:650}
+input,textarea,button{font:inherit;border-radius:.6rem;padding:.75rem}
+input,textarea{width:100%;border:1px solid #849b8e;color:inherit}textarea{resize:vertical;min-height:7rem}
+button{background:#194e3d;color:white;font-weight:700;border:0;cursor:pointer}button:disabled{opacity:.7;cursor:wait}
+:focus-visible{outline:3px solid #9a5b00;outline-offset:3px}.trap{position:absolute;left:-10000px}
+#status{margin:0;min-height:1.5rem}#status[data-error]{color:#982a22}.privacy{color:#43564e;font-size:.9rem;margin:0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Neeti Institute</p>
+<h1>Ask about a course</h1>
+<p>Tell us what you’d like to know. Our team can follow up using your mobile number.</p>
+</header>
+<form action="/enquiries" method="post">
+<label>Student name<input name="student_name" autocomplete="name" maxlength="150" required></label>
+<label>Mobile number<input name="mobile" type="tel" autocomplete="tel" maxlength="40" required></label>
+<label>Course<input name="course" maxlength="200" required></label>
+<label>Your question<textarea name="question" maxlength="1200" required></textarea></label>
+<div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<p class="privacy">We’ll use these details to respond to your enquiry.</p>
+<button type="submit">Send enquiry</button>
+<p id="status" role="status"></p>
+</form>
+</main>
+<script>
+const form = document.querySelector('form');
+const button = form.querySelector('button');
+const status = document.querySelector('#status');
+let previousPayload;
+let requestId;
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = Object.fromEntries(new FormData(form));
+  const serialized = JSON.stringify(payload);
+  if (serialized !== previousPayload) {
+    requestId = crypto.randomUUID();
+    previousPayload = serialized;
+  }
+  button.disabled = true;
+  status.removeAttribute('data-error');
+  status.textContent = 'Sending your enquiry…';
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...payload, request_id: requestId})
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      status.setAttribute('data-error', '');
+      status.textContent = result.message || 'Please try again.';
+      return;
+    }
+    form.reset();
+    previousPayload = undefined;
+    status.textContent = 'Enquiry received. Thank you!';
+  } catch {
+    status.setAttribute('data-error', '');
+    status.textContent = 'We couldn’t confirm your submission. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

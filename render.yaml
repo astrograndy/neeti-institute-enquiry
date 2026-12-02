@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: neeti-institute-enquiry
+    runtime: python
+    plan: free
+    buildCommand: python -m py_compile enquiry_server.py
+    startCommand: python enquiry_server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: NEETI_HOST
+        value: 0.0.0.0
+      - key: NEETI_WEBHOOK_URL
+        sync: false
+      - key: NEETI_WEBHOOK_TOKEN
+        sync: false
