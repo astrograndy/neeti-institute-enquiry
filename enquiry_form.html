@@ -14,6 +14,8 @@ form{display:grid;gap:1rem}label{display:grid;gap:.4rem;font-weight:650}
 input,textarea,button{font:inherit;border-radius:.6rem;padding:.75rem}
 input,textarea{width:100%;border:1px solid #849b8e;color:inherit}textarea{resize:vertical;min-height:7rem}
 button{background:#194e3d;color:white;font-weight:700;border:0;cursor:pointer}button:disabled{opacity:.7;cursor:wait}
+#demo-tools{margin:0 0 1.5rem;padding:1rem;background:#edf3ee;border-radius:.6rem}
+#demo-tools p{margin:0 0 .75rem}
 :focus-visible{outline:3px solid #9a5b00;outline-offset:3px}.trap{position:absolute;left:-10000px}
 #status{margin:0;min-height:1.5rem}#status[data-error]{color:#982a22}.privacy{color:#43564e;font-size:.9rem;margin:0}
 </style>
@@ -25,6 +27,10 @@ button{background:#194e3d;color:white;font-weight:700;border:0;cursor:pointer}bu
 <h1>Ask about a course</h1>
 <p>Tell us what you’d like to know. Our team can follow up using your mobile number.</p>
 </header>
+<section id="demo-tools" hidden aria-label="Demo controls">
+<p>Try the form with sample details. A test submission will appear in the enquiry sheet.</p>
+<button type="button" id="use-sample">Fill with sample details</button>
+</section>
 <form action="/enquiries" method="post">
 <label>Student name<input name="student_name" autocomplete="name" maxlength="150" required></label>
 <label>Mobile number<input name="mobile" type="tel" autocomplete="tel" maxlength="40" required></label>
@@ -40,6 +46,27 @@ button{background:#194e3d;color:white;font-weight:700;border:0;cursor:pointer}bu
 const form = document.querySelector('form');
 const button = form.querySelector('button');
 const status = document.querySelector('#status');
+const demoTools = document.querySelector('#demo-tools');
+const sampleButton = document.querySelector('#use-sample');
+function updateDemoMode() {
+  demoTools.hidden = location.hash !== '#demo';
+}
+updateDemoMode();
+window.addEventListener('hashchange', updateDemoMode);
+sampleButton.addEventListener('click', () => {
+  const sample = {
+    student_name: 'DEMO Student',
+    mobile: '0000000000',
+    course: 'Spoken English',
+    question: 'DEMO: When does the next batch start?'
+  };
+  for (const [name, value] of Object.entries(sample)) {
+    const field = form.elements.namedItem(name);
+    if (!field.value.trim()) field.value = value;
+  }
+  status.removeAttribute('data-error');
+  status.textContent = 'Sample details added. Review them, then select Send enquiry to test.';
+});
 let previousPayload;
 let requestId;
 form.addEventListener('submit', async event => {
@@ -51,6 +78,7 @@ form.addEventListener('submit', async event => {
     previousPayload = serialized;
   }
   button.disabled = true;
+  sampleButton.disabled = true;
   status.removeAttribute('data-error');
   status.textContent = 'Sending your enquiry…';
   try {
@@ -73,6 +101,7 @@ form.addEventListener('submit', async event => {
     status.textContent = 'We couldn’t confirm your submission. Please try again.';
   } finally {
     button.disabled = false;
+    sampleButton.disabled = false;
   }
 });
 </script>
