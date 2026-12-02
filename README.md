@@ -1,0 +1,17 @@
+# Neeti Institute Enquiry Form
+
+A student enquiry workflow that accepts course questions and records them in Google Sheets for staff follow-up.
+
+**[Open the live demo](https://neeti-institute-enquiry.onrender.com/)** · Please use dummy details when trying the demo. The free host may take a moment to wake up.
+
+## How it works
+
+1. A student submits their name, mobile number, course and question.
+2. The Python server validates the submission and calls a token-protected Google Apps Script webhook. The token stays on the server.
+3. Apps Script queues the enquiry and a scheduled process writes it to Google Sheets. Staff review the sheet and reply manually.
+
+The live form has been tested end to end with a dummy submission. The backend includes rate limiting and a health check.
+
+## Stack
+
+HTML, CSS and JavaScript · Python · Google Apps Script · Google Sheets · Render
