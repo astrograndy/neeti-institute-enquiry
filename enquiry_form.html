@@ -5,19 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Course enquiry | Neeti Institute</title>
 <style>
-:root{font-family:system-ui,sans-serif;color:#18342b;background:#edf3ee;color-scheme:light}
-*{box-sizing:border-box}body{margin:0;padding:clamp(1rem,6vw,5rem) 1rem}
-main{max-width:38rem;margin:auto;padding:clamp(1.35rem,5vw,3rem);background:white;border:1px solid #cfded4;border-radius:1.25rem}
-header p{margin:0;color:#305b4b;font-weight:700}h1{margin:.5rem 0;font-size:clamp(2rem,7vw,3rem);letter-spacing:-.045em}
-header h1+p{font-weight:400;margin-bottom:2rem;color:#43564e}
-form{display:grid;gap:1rem}label{display:grid;gap:.4rem;font-weight:650}
-input,textarea,button{font:inherit;border-radius:.6rem;padding:.75rem}
-input,textarea{width:100%;border:1px solid #849b8e;color:inherit}textarea{resize:vertical;min-height:7rem}
-button{background:#194e3d;color:white;font-weight:700;border:0;cursor:pointer}button:disabled{opacity:.7;cursor:wait}
-#demo-tools{margin:0 0 1.5rem;padding:1rem;background:#edf3ee;border-radius:.6rem}
-#demo-tools p{margin:0 0 .75rem}
-:focus-visible{outline:3px solid #9a5b00;outline-offset:3px}.trap{position:absolute;left:-10000px}
-#status{margin:0;min-height:1.5rem}#status[data-error]{color:#982a22}.privacy{color:#43564e;font-size:.9rem;margin:0}
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #f4f7ff;
+  background: #080e20;
+}
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(1rem, 6vw, 4.5rem) 1rem;
+  background:
+    radial-gradient(ellipse at 9% 5%, #254b8c 0%, transparent 53%),
+    radial-gradient(ellipse at 90% 70%, #1c2d6b 0%, transparent 51%),
+    #080e20;
+}
+main {
+  max-width: 38rem;
+  margin: auto;
+  padding: clamp(1.25rem, 5vw, 2.75rem);
+  background: linear-gradient(145deg, #1c2e50e0, #0c152be8);
+  border: 1px solid #adcaff50;
+  border-radius: 1.8rem;
+  box-shadow: 0 24px 72px #03061188, inset 0 1px 0 #ffffff20;
+  backdrop-filter: blur(20px);
+}
+header p { margin: 0; color: #b7d2ff; font-weight: 700; }
+h1 { margin: .55rem 0 .7rem; font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.045em; }
+header h1 + p { color: #c7d4ea; font-weight: 400; line-height: 1.5; margin-bottom: 1.75rem; }
+form { display: grid; gap: 1rem; }
+label { display: grid; gap: .45rem; font-weight: 650; }
+input, textarea, button { font: inherit; border-radius: .85rem; padding: .75rem .9rem; }
+input, textarea { width: 100%; min-width: 0; border: 1px solid #829ac380; background: #0a132b9e; color: inherit; }
+textarea { min-height: 7rem; resize: vertical; }
+button { min-height: 44px; background: linear-gradient(135deg, #bfd8ff, #92b9ff); color: #071a38; font-weight: 750; border: 0; cursor: pointer; }
+button:disabled { opacity: .7; cursor: wait; }
+#demo-tools { margin: 0 0 1.5rem; padding: 1rem; border-radius: 1rem; border: 1px solid #aec9fa50; background: #9bc0ff16; }
+#demo-tools p { margin: 0 0 .75rem; color: #d7e4fa; }
+#use-sample { background: #1c355d; color: #e1edff; border: 1px solid #9abfff80; }
+:focus-visible { outline: 3px solid #b9d7ff; outline-offset: 3px; }
+.trap { position: absolute; left: -10000px; }
+#status { margin: 0; min-height: 1.5rem; }
+#status[data-error] { color: #ffc2c5; }
+.privacy { color: #c7d4ea; font-size: .9rem; margin: 0; }
 </style>
 </head>
 <body>
