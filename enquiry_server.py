@@ -1,5 +1,7 @@
-"""Serve the Neeti enquiry form and forward validated submissions to Apps Script."""
+"""Serve the Apex enquiry form and forward validated submissions to Apps Script."""
 
+from datetime import datetime
+from html import escape
 import json
 import os
 import re
@@ -9,10 +11,13 @@ from ipaddress import ip_address
 from pathlib import Path
 from threading import Lock
 from time import monotonic
+from urllib.parse import urlencode
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 FORM = Path(__file__).with_name("enquiry_form.html")
+LOGO = FORM.with_name("apex-logo.png")
+LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
 FIELD_LIMITS = {"student_name": 150, "mobile": 40, "course": 200, "question": 1200}
 REQUEST_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}")
 WEBHOOK_URL = re.compile(r"https://script\.google\.com/macros/s/[\w-]+/exec")
@@ -57,18 +62,37 @@ def forward_enquiry(endpoint, token, raw):
     if body.get("website"):
         return 200, {"ok": True}
 
+    apex = "learning_mode" in body
     enquiry = {}
     for field, limit in FIELD_LIMITS.items():
         value = body.get(field)
         value = value.strip() if isinstance(value, str) else ""
-        if not value or len(value.encode("utf-16-le", errors="surrogatepass")) // 2 > limit:
-            return 400, {"ok": False, "message": "Please check all four fields and try again."}
-        if field == "mobile" and (
-            not re.fullmatch(r"\+?[0-9 ()-]+", value)
-            or not 7 <= sum(c.isdigit() for c in value) <= 15
+        if (not value and not (apex and field == "question")) or len(value.encode("utf-16-le", errors="surrogatepass")) // 2 > limit:
+            return 400, {"ok": False, "message": "Please check the enquiry fields and try again."}
+        if field == "mobile" and not (
+            re.fullmatch(r"[0-9]{10}", value) if apex else
+            re.fullmatch(r"\+?[0-9 ()-]+", value) and 7 <= sum(c.isdigit() for c in value) <= 15
         ):
             return 400, {"ok": False, "message": "Please enter a valid mobile number."}
         enquiry[field] = value
+
+    if apex:
+        mode = body["learning_mode"]
+        if mode not in LEARNING_MODES:
+            return 400, {"ok": False, "message": "Please choose a learning mode."}
+        preference = body.get("demo_time")
+        details = [enquiry["question"], f"Preferred learning mode: {mode}"]
+        if body.get("wants_demo") is True:
+            try:
+                if not isinstance(preference, str) or not re.fullmatch(
+                    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}", preference
+                ):
+                    raise ValueError
+                slot = datetime.fromisoformat(preference)
+            except ValueError:
+                return 400, {"ok": False, "message": "Please choose a valid demo date and time."}
+            details.append(f"Free demo requested: {slot:%Y-%m-%d %H:%M} IST")
+        enquiry["question"] = "\n".join(filter(None, details))
 
     request_id = body.get("request_id")
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
@@ -116,9 +140,20 @@ class EnquiryHandler(BaseHTTPRequestHandler):
                 pass
         return peer
 
+    def render_form(self):
+        phone = os.environ.get("APEX_WHATSAPP_NUMBER", "")
+        chat = '<span class="chat unavailable">WhatsApp support · coming soon</span>'
+        if re.fullmatch(r"[1-9][0-9]{7,14}", phone):
+            message = urlencode({"text": "Hi Apex Skill Academy, I have an enquiry about your courses."})
+            chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
+                    'target="_blank" rel="noopener noreferrer">WhatsApp Chat Support ↗</a>')
+        return FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat).encode()
+
     def do_GET(self):
         if self.path == "/":
-            self.send_content(200, "text/html; charset=utf-8", FORM.read_bytes())
+            self.send_content(200, "text/html; charset=utf-8", self.render_form())
+        elif self.path == "/apex-logo.png":
+            self.send_content(200, "image/png", LOGO.read_bytes())
         elif self.path == "/healthz":
             self.send_json(200, {"ok": True})
         else:

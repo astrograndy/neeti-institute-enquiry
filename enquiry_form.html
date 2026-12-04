@@ -3,94 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Course enquiry | Neeti Institute</title>
+<meta name="theme-color" content="#0a1426">
+<title>Course enquiry | Apex Skill Academy</title>
 <style>
-:root {
-  color-scheme: dark;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #f4f7ff;
-  background: #080e20;
-}
+:root { color-scheme: dark; font-family: system-ui, sans-serif; color: #eff5ff; background: #0a1426; }
 * { box-sizing: border-box; }
-body {
-  min-height: 100vh;
-  margin: 0;
-  padding: clamp(1rem, 6vw, 4.5rem) 1rem;
-  background:
-    radial-gradient(ellipse at 9% 5%, #254b8c 0%, transparent 53%),
-    radial-gradient(ellipse at 90% 70%, #1c2d6b 0%, transparent 51%),
-    #080e20;
+[hidden] { display: none !important; }
+body { margin: 0; background: radial-gradient(ellipse at 50% 0, #1c355d, #0a1426 62%); }
+main, footer { width: min(calc(100% - 2rem), 44rem); margin-inline: auto; }
+main { padding: clamp(2rem, 6vw, 4rem) 0 1.5rem; }
+header { margin-bottom: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .85rem; color: #f6cf83; font-weight: 700; }
+.brand img { width: 3.75rem; height: 3.75rem; border-radius: .65rem; }
+h1 { margin: 1rem 0 .5rem; font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.08; text-wrap: balance; }
+p { margin: .5rem 0; line-height: 1.55; color: #bdcce2; }
+.panel { padding: clamp(1rem, 4vw, 2rem); border: 1px solid #385477; border-radius: 1.25rem; background: #11203a; }
+.grid, .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.field { display: grid; gap: .45rem; margin-bottom: 1rem; min-width: 0; }
+label, legend { font-weight: 650; }
+input:not([type=radio],[type=checkbox]), select, textarea {
+  width: 100%; min-width: 0; min-height: 2.9rem; border: 1px solid #496386; border-radius: .65rem;
+  padding: .65rem .8rem; background: #0a172d; color: inherit; font: inherit;
 }
-main {
-  max-width: 38rem;
-  margin: auto;
-  padding: clamp(1.25rem, 5vw, 2.75rem);
-  background: linear-gradient(145deg, #1c2e50e0, #0c152be8);
-  border: 1px solid #adcaff50;
-  border-radius: 1.8rem;
-  box-shadow: 0 24px 72px #03061188, inset 0 1px 0 #ffffff20;
-  backdrop-filter: blur(20px);
-}
-header p { margin: 0; color: #b7d2ff; font-weight: 700; }
-h1 { margin: .55rem 0 .7rem; font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.045em; }
-header h1 + p { color: #c7d4ea; font-weight: 400; line-height: 1.5; margin-bottom: 1.75rem; }
-form { display: grid; gap: 1rem; }
-label { display: grid; gap: .45rem; font-weight: 650; }
-input, textarea, button { font: inherit; border-radius: .85rem; padding: .75rem .9rem; }
-input, textarea { width: 100%; min-width: 0; border: 1px solid #829ac380; background: #0a132b9e; color: inherit; }
-textarea { min-height: 7rem; resize: vertical; }
-button { min-height: 44px; background: linear-gradient(135deg, #bfd8ff, #92b9ff); color: #071a38; font-weight: 750; border: 0; cursor: pointer; }
-button:disabled { opacity: .7; cursor: wait; }
-#demo-tools { margin: 0 0 1.5rem; padding: 1rem; border-radius: 1rem; border: 1px solid #aec9fa50; background: #9bc0ff16; }
-#demo-tools p { margin: 0 0 .75rem; color: #d7e4fa; }
-#use-sample { background: #1c355d; color: #e1edff; border: 1px solid #9abfff80; }
-:focus-visible { outline: 3px solid #b9d7ff; outline-offset: 3px; }
-.trap { position: absolute; left: -10000px; }
-#status { margin: 0; min-height: 1.5rem; }
-#status[data-error] { color: #ffc2c5; }
-.privacy { color: #c7d4ea; font-size: .9rem; margin: 0; }
+textarea { resize: vertical; }
+::placeholder { color: #9dafc8; opacity: 1; }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+legend { padding: 0; margin-bottom: .45rem; }
+.choice { display: flex; align-items: center; gap: .55rem; padding: .7rem; border: 1px solid #496386; border-radius: .65rem; }
+input[type=radio], input[type=checkbox] { accent-color: #f6cf83; width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.demo-option { display: flex; align-items: center; gap: .55rem; margin-bottom: 1rem; }
+#demo-slot:not([hidden]) { animation: reveal .2s ease-out; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-.35rem); } to { opacity: 1; transform: translateY(0); } }
+button, .chat { border: 0; border-radius: .65rem; padding: .75rem 1rem; min-height: 2.75rem; font: inherit; font-weight: 750; }
+button { color: #081628; background: #f6cf83; cursor: pointer; }
+button:disabled { opacity: .75; cursor: wait; }
+:focus-visible { outline: 3px solid #a7caff; outline-offset: 3px; }
+#send { width: 100%; }
+.spinner { display: inline-block; width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; margin-right: .5rem; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#status { margin: .65rem 0 0; }
+#status:empty { margin: 0; }
+#status[data-error] { color: #ffb6b6; }
+#demo-tools { margin-bottom: 1rem; }
+.success { background: #102e28; border-color: #3b9a73; }
+.success h2 { margin-top: 0; color: #a4f0c7; }
+.success button { margin-top: .75rem; }
+.trap { display: none; }
+small, footer { color: #aabbd3; }
+footer { padding: 0 0 6rem; font-size: .88rem; }
+.chat { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); background: #90e9af; color: #092819; text-decoration: none; box-shadow: 0 4px 25px #0007; }
+.unavailable { background: #214a3c; color: #d4f2e3; }
+@media (max-width: 36rem) { .grid, .choices { grid-template-columns: 1fr; gap: 0; } .choices { gap: .5rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 </style>
 </head>
 <body>
 <main>
 <header>
-<p>Neeti Institute</p>
-<h1>Ask about a course</h1>
-<p>Tell us what you’d like to know. Our team can follow up using your mobile number.</p>
+  <div class="brand"><img src="/apex-logo.png" alt="" width="60" height="60">Apex Skill Academy</div>
+  <h1>Start Your Learning Journey – Course Enquiry</h1>
+  <p>Fill out the form below, and our academic counselor will contact you within 2 hours</p>
 </header>
-<section id="demo-tools" hidden aria-label="Demo controls">
-<p>Try the form with sample details. A test submission will appear in the enquiry sheet.</p>
-<button type="button" id="use-sample">Fill with sample details</button>
+<section class="panel" id="enquiry-panel" aria-label="Course enquiry">
+  <div id="demo-tools" hidden>
+    <p>Try the form with sample details. A test submission will appear in the enquiry sheet.</p>
+    <button type="button" id="use-sample">Fill with sample details</button>
+  </div>
+  <form action="/enquiries" method="post">
+    <div class="grid">
+      <div class="field"><label for="name">Student name</label><input id="name" name="student_name" autocomplete="name" placeholder="Enter your full name" maxlength="150" required></div>
+      <div class="field"><label for="mobile">Mobile number</label><input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" title="Enter exactly 10 digits" required></div>
+    </div>
+    <div class="field">
+      <label for="course">Course selection</label>
+      <select id="course" name="course" required>
+        <option value="">Select a course</option>
+        <option>Spoken English</option><option>Personality Development</option><option>Interview Preparation</option><option>Computer Basics</option><option>IELTS / Communication Skills</option>
+      </select>
+    </div>
+    <fieldset>
+      <legend>Preferred learning mode</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="learning_mode" value="Online Classes (Google Meet)" required>Online Classes (Google Meet)</label>
+        <label class="choice"><input type="radio" name="learning_mode" value="Offline Classroom" required>Offline Classroom</label>
+      </div>
+    </fieldset>
+    <label class="demo-option"><input type="checkbox" id="wants-demo">I want to book a free demo class</label>
+    <div class="field" id="demo-slot" hidden>
+      <label for="demo-time">Preferred date and time (IST)</label>
+      <input id="demo-time" name="demo_time" type="datetime-local" disabled>
+      <small>The counselor will confirm availability.</small>
+    </div>
+    <div class="field"><label for="question">Your question <small>(optional)</small></label><textarea id="question" name="question" rows="3" maxlength="1200" placeholder="Ask about batch timings, fees, or syllabus..."></textarea></div>
+    <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button id="send" type="submit"><span class="spinner" aria-hidden="true" hidden></span><span id="send-label">Send enquiry</span></button>
+    <p id="status" role="status"></p>
+  </form>
 </section>
-<form action="/enquiries" method="post">
-<label>Student name<input name="student_name" autocomplete="name" maxlength="150" required></label>
-<label>Mobile number<input name="mobile" type="tel" autocomplete="tel" maxlength="40" required></label>
-<label>Course<input name="course" maxlength="200" required></label>
-<label>Your question<textarea name="question" maxlength="1200" required></textarea></label>
-<div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-<p class="privacy">We’ll use these details to respond to your enquiry.</p>
-<button type="submit">Send enquiry</button>
-<p id="status" role="status"></p>
-</form>
+<section class="panel success" id="success" aria-labelledby="confirmation" hidden>
+  <h2 id="confirmation" tabindex="-1">Enquiry received. Thank you!</h2>
+  <p id="summary"></p>
+  <p>Expected callback within 2 hours.</p>
+  <button type="button" id="another">Submit another enquiry</button>
+</section>
 </main>
+<footer>
+  <p>Live Interactive Batches</p>
+  <p>Contact phone: [Academy phone number] · Address: [Institute address]</p>
+</footer>
+<!--WHATSAPP-->
 <script>
 const form = document.querySelector('form');
-const button = form.querySelector('button');
+const panel = document.querySelector('#enquiry-panel');
+const success = document.querySelector('#success');
+const button = document.querySelector('#send');
+const label = document.querySelector('#send-label');
+const spinner = document.querySelector('.spinner');
 const status = document.querySelector('#status');
+const mobile = document.querySelector('#mobile');
+const demo = document.querySelector('#wants-demo');
+const slot = document.querySelector('#demo-time');
 const demoTools = document.querySelector('#demo-tools');
 const sampleButton = document.querySelector('#use-sample');
-function updateDemoMode() {
-  demoTools.hidden = location.hash !== '#demo';
+
+function updateDemoMode() { demoTools.hidden = location.hash !== '#demo'; }
+function updateSlot() {
+  document.querySelector('#demo-slot').hidden = !demo.checked;
+  slot.disabled = !demo.checked;
+  slot.required = demo.checked;
+}
+function setSubmitting(submitting) {
+  button.disabled = submitting;
+  sampleButton.disabled = submitting;
+  spinner.hidden = !submitting;
+  label.textContent = submitting ? 'Sending your enquiry...' : 'Send enquiry';
 }
 updateDemoMode();
 window.addEventListener('hashchange', updateDemoMode);
+demo.addEventListener('change', updateSlot);
+mobile.addEventListener('input', () => { mobile.value = mobile.value.replace(/[^0-9]/g, '').slice(0, 10); });
 sampleButton.addEventListener('click', () => {
-  const sample = {
-    student_name: 'DEMO Student',
-    mobile: '0000000000',
-    course: 'Spoken English',
-    question: 'DEMO: When does the next batch start?'
-  };
+  const sample = { student_name: 'DEMO Student', mobile: '0000000000', course: 'Spoken English',
+    learning_mode: 'Online Classes (Google Meet)', question: 'DEMO: When does the next batch start?' };
   for (const [name, value] of Object.entries(sample)) {
     const field = form.elements.namedItem(name);
     if (!field.value.trim()) field.value = value;
@@ -102,38 +156,42 @@ let previousPayload;
 let requestId;
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const payload = Object.fromEntries(new FormData(form));
+  if (button.disabled) return;
+  const payload = { ...Object.fromEntries(new FormData(form)), wants_demo: demo.checked };
   const serialized = JSON.stringify(payload);
   if (serialized !== previousPayload) {
     requestId = crypto.randomUUID();
     previousPayload = serialized;
   }
-  button.disabled = true;
-  sampleButton.disabled = true;
+  setSubmitting(true);
   status.removeAttribute('data-error');
-  status.textContent = 'Sending your enquiry…';
+  status.textContent = '';
   try {
     const response = await fetch(form.action, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({...payload, request_id: requestId})
     });
     const result = await response.json();
-    if (!response.ok || !result.ok) {
-      status.setAttribute('data-error', '');
-      status.textContent = result.message || 'Please try again.';
-      return;
-    }
+    if (!response.ok || !result.ok) throw new Error(result.message || 'Please try again.');
+    document.querySelector('#summary').textContent = payload.student_name.trim() + ' · ' + payload.course;
     form.reset();
+    updateSlot();
     previousPayload = undefined;
-    status.textContent = 'Enquiry received. Thank you!';
-  } catch {
+    panel.hidden = true;
+    success.hidden = false;
+    document.querySelector('#confirmation').focus();
+  } catch (error) {
     status.setAttribute('data-error', '');
-    status.textContent = 'We couldn’t confirm your submission. Please try again.';
+    status.textContent = error instanceof SyntaxError || error instanceof TypeError
+      ? 'We couldn’t confirm your submission. Please try again.' : error.message;
   } finally {
-    button.disabled = false;
-    sampleButton.disabled = false;
+    setSubmitting(false);
   }
+});
+document.querySelector('#another').addEventListener('click', () => {
+  success.hidden = true;
+  panel.hidden = false;
+  document.querySelector('#name').focus();
 });
 </script>
 </body>
