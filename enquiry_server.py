@@ -94,6 +94,17 @@ def forward_enquiry(endpoint, token, raw):
             details.append(f"Free demo requested: {slot:%Y-%m-%d %H:%M} IST")
         enquiry["question"] = "\n".join(filter(None, details))
 
+    student_email = body.get("student_email", "")
+    if not isinstance(student_email, str):
+        return 400, {"ok": False, "message": "Please enter a valid email address."}
+    student_email = student_email.strip()
+    if student_email:
+        if len(student_email) > 254 or not re.fullmatch(
+            r"[^\s@,;<>]+@[^\s@,;<>.]+(?:\.[^\s@,;<>.]+)+", student_email
+        ):
+            return 400, {"ok": False, "message": "Please enter a valid email address."}
+        enquiry["student_email"] = student_email
+
     request_id = body.get("request_id")
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
         return 400, {"ok": False, "message": "Please reload the form and try again."}
