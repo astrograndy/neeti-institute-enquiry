@@ -543,6 +543,14 @@ function setSubmitting(submitting) {
 }
 updateDemoMode();
 window.addEventListener('hashchange', updateDemoMode);
+document.querySelectorAll('.site-links a').forEach(link => {
+  link.addEventListener('click', event => {
+    const target = link.id === 'nav-courses' ? learner
+      : (panel.hidden ? document.querySelector('#confirmation') : document.querySelector('#name'));
+    event.preventDefault();
+    target.focus();
+  });
+});
 document.querySelector('#hero-start').addEventListener('click', () => {
   const target = learner.disabled ? (panel.hidden ? document.querySelector('#confirmation') : document.querySelector('#name')) : learner;
   target.focus();
