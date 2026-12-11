@@ -127,6 +127,34 @@ footer { margin-bottom: 5rem; }
 .enquiry-layout:has(#demo-guide[hidden]) { grid-template-columns: 1fr; max-width: 44rem; margin-inline: auto; }
 .workflow-art { width: min(100%, 30rem); height: auto; max-height: none; justify-self: center; mask-image: linear-gradient(to right,transparent,#000 6%,#000 94%,transparent), linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent); mask-composite: intersect; }
 @media (max-width: 36rem) { .workflow-art { width: min(100%, 21rem); } }
+
+/* Match the reference's compact desktop composition. */
+@media (min-width: 49rem) {
+  main, footer { width: min(calc(100% - 2.5rem), 51rem); }
+  main { padding-top: 1.75rem; }
+  .site-nav { min-height: 3.125rem; }
+  .hero-banner { padding-top: 1.75rem; }
+  .hero-intro { grid-template-columns: 1fr 1.04fr; }
+  .hero-intro h1 { font-size: 2.65rem; }
+  .hero-intro p { font-size: .9rem; }
+  #hero-start { margin-top: .75rem; font-size: .85rem; }
+  .workflow-art { width: 100%; }
+  .hero-trainee { max-width: 30.6rem; margin: .75rem auto 1.4rem; padding: .7rem .85rem; }
+  .trainee-profile { grid-template-columns: 2.85rem minmax(0,1fr); gap: .65rem; }
+  .trainee-profile img { width: 2.85rem; height: 2.85rem; }
+  .trainee-profile h2 { font-size: .88rem; margin-bottom: .25rem; }
+  .trainee-profile p, .trainee-profile a { font-size: .72rem; line-height: 1.35; }
+  .profile-tags { margin-top: .25rem; }
+  .profile-tags span { font-size: .65rem; }
+  #course-catalog { margin-top: 1rem; }
+  .category-tabs button { font-size: .72rem; padding: .27rem .5rem; }
+}
+@media (max-width: 36rem) {
+  .chat { font-size: .8rem; padding: .5rem .7rem; right: .75rem; bottom: .75rem; }
+  .hero-intro { gap: 0; }
+  .workflow-art { width: min(100%, 19rem); }
+  .hero-trainee { margin-top: .5rem; }
+}
 </style>
 </head>
 <body>
