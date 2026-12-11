@@ -109,6 +109,22 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
   .choices { gap: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+.demo-section { margin-bottom: 1rem; }
+.demo-section h2 { margin: 0 0 .65rem; letter-spacing: -.025em; }
+.demo-section h3 { margin: 0 0 .45rem; font-size: 1.08rem; }
+.demo-section .field { margin-top: 1rem; }
+.course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .85rem; margin-top: 1rem; }
+.course-card { display: flex; flex-direction: column; align-items: flex-start; padding: 1rem; min-width: 0; border: 1px solid #9fbbdc; border-radius: 1.15rem; background: #ffffffb5; }
+.course-card p { margin: .25rem 0; }
+.course-card ul { margin: .5rem 0 1rem; padding-left: 1.2rem; line-height: 1.55; }
+.course-card button { margin-top: auto; }
+.demo-section ol { padding-left: 1.4rem; line-height: 1.6; }
+.demo-section li + li { margin-top: .3rem; }
+.demo-section details { padding: .7rem 0; border-top: 1px solid #afc5df; }
+.demo-section summary { font-weight: 650; cursor: pointer; }
+.demo-section a, footer a { color: var(--blue); }
+.form-note { display: block; margin: 0 0 1rem; }
 </style>
 </head>
 <body>
@@ -118,15 +134,12 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
   <h1>Start Your Learning Journey – Course Enquiry</h1>
   <p>Fill out the form below, and our academic counselor will contact you within 2 hours</p>
 </header>
-<section class="panel" id="enquiry-panel" aria-label="Course enquiry">
-  <div id="demo-tools" hidden>
-    <p>Try the form with sample details. A test submission will appear in the enquiry sheet.</p>
-    <button type="button" id="use-sample">Fill with sample details</button>
-  </div>
-  <form action="/enquiries" method="post">
+<section class="panel demo-section" id="course-catalog" aria-labelledby="catalog-title" hidden>
+  <h2 id="catalog-title">Find a course</h2>
+  <p>Choose your learner category to explore courses and what you’ll practise.</p>
       <div class="field" id="learner-field" hidden>
       <label for="learner-category">Who are you learning as?</label>
-      <select id="learner-category" name="learner_category" disabled>
+      <select id="learner-category" name="learner_category" form="enquiry-form" disabled>
         <option value="">Select your learner category</option>
         <option>Middle school student (Classes 6–8)</option>
         <option>High school student (Classes 9–12)</option>
@@ -137,7 +150,24 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
       </select>
       <label class="choice" id="show-all-field" hidden><input type="checkbox" id="show-all-courses">Show all courses</label>
     </div>
-    <div class="grid">
+  <div class="course-grid" id="course-cards"></div>
+</section>
+<section class="panel demo-section" id="demo-guide" aria-labelledby="demo-guide-title" hidden>
+  <h2 id="demo-guide-title">How the free demo works</h2>
+  <ol>
+    <li>Choose a course and request a preferred demo date and time in the enquiry form.</li>
+    <li>Your counsellor confirms the slot and tells you the length and topic of the session.</li>
+    <li>Join using your Google Meet link or follow the classroom details your counsellor shares.</li>
+  </ol>
+  <p>Try the sample workflow exercise below for a preview of AI Automation.</p>
+</section>
+<section class="panel" id="enquiry-panel" aria-label="Course enquiry">
+  <div id="demo-tools" hidden>
+    <p>Try the form with sample details. A test submission will appear in the enquiry sheet.</p>
+    <button type="button" id="use-sample">Fill with sample details</button>
+  </div>
+  <form id="enquiry-form" action="/enquiries" method="post">
+      <div class="grid">
       <div class="field"><label for="name">Student name</label><input id="name" name="student_name" autocomplete="name" placeholder="Enter your full name" maxlength="150" required></div>
       <div class="field"><label for="mobile">Mobile number</label><input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" title="Enter exactly 10 digits" required></div>
     </div>
@@ -163,6 +193,7 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
       <small>The counselor will confirm availability.</small>
     </div>
     <div class="field"><label for="question">Your question <small>(optional)</small></label><textarea id="question" name="question" rows="3" maxlength="1200" placeholder="Ask about batch timings, fees, or syllabus..."></textarea></div>
+    <small class="form-note">We use your phone number to answer your enquiry and coordinate your demo. If you enter an email, we use it to send your confirmation and brochure. Select the optional checkbox above to request demo follow-up emails.</small>
     <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <button id="send" type="submit"><span class="spinner" aria-hidden="true" hidden></span><span id="send-label">Send enquiry</span></button>
     <p id="status" role="status"></p>
@@ -174,10 +205,31 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
   <p>Expected callback within 2 hours.</p>
   <button type="button" id="another">Submit another enquiry</button>
 </section>
+<section class="panel demo-section" id="course-information" aria-label="Fees and sample lesson" hidden>
+  <h2>Batch timings and fees</h2>
+  <p>Ask for the fee for your course and batch. Your counsellor will confirm the next available start date, class timings, and what the fee includes. Ask for the cancellation and refund terms before paying.</p>
+  <h2>Try a sample lesson</h2>
+  <p>Ask your counsellor who teaches your course and what experience they bring.</p>
+  <details>
+    <summary>AI Automation exercise: Design an enquiry workflow</summary>
+    <ol>
+      <li>Write down three fields for a sample enquiry: student name, course, and preferred class time. Use dummy details.</li>
+      <li>Sketch what happens when the form is submitted: save the enquiry to a sheet, then notify the counsellor.</li>
+      <li>Add a decision: if the student books a class, stop the booking follow-ups. Write one test case for each outcome.</li>
+    </ol>
+  </details>
+</section>
+<section class="panel demo-section" id="course-faq" aria-labelledby="faq-title" hidden>
+  <h2 id="faq-title">Frequently asked questions</h2>
+  <details><summary>Can I join as a beginner?</summary><p>Look for a course marked Beginner, or select “Help me choose a course” for guidance.</p></details>
+  <details><summary>How do I reschedule a demo?</summary><p>Contact your counsellor by phone or WhatsApp with your course and existing slot. They’ll confirm the next available time.</p></details>
+  <details><summary>How do I find out the fees?</summary><p>Ask the counsellor to confirm the course fee, what it includes, and the cancellation or refund terms before you pay.</p></details>
+</section>
 </main>
 <footer>
   <p>Live Interactive Batches</p>
   <p>Contact phone: <a href="tel:+918002471685">+91 8002471685</a> · Address: Urimari, chiefhouse, Hazaribagh Jharkhand 825311</p>
+  <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Urimari%2C%20chiefhouse%2C%20Hazaribagh%20Jharkhand%20825311" target="_blank" rel="noopener noreferrer">Find the address on Google Maps</a> · Call to confirm visiting hours and the nearest landmark.</p>
 </footer>
 <!--WHATSAPP-->
 <script>
@@ -209,6 +261,51 @@ const courseGroups = [
 ];
 const fullCatalog = [...new Set(courseGroups.flat())];
 const guidanceOption = 'Help me choose a course';
+const courseCards = document.querySelector('#course-cards');
+const demoSections = ['#course-catalog', '#demo-guide', '#course-information', '#course-faq']
+  .map(selector => document.querySelector(selector));
+const courseExercises = [["Format a document","Build a spreadsheet","Organise files in a shared folder"],["Build a Scratch animation","Use loops and conditions","Make a short interactive game"],["Turn a topic into research questions","Check AI answers against sources","Present your findings"],["Spot suspicious links","Create safer passwords","Recognise misleading AI content"],["Make a revision quiz","Check sources","Prepare an original presentation"],["Write a script with variables","Use loops and functions","Build a short quiz"],["Write a prompt with context","Compare two outputs","Check claims against evidence"],["Write spreadsheet formulas","Build a chart","Summarise a table"],["Design a landing page","Add an enquiry form","Test it on a phone"],["Capture leads with a form","Connect Sheets and email","Stop reminders after booking"],["Build a prompt library","Draft a short report","Check AI output before sharing"],["Clean a dataset","Query it with SQL","Build a Power BI dashboard"],["Build a simple app interface","Connect an AI feature","Deploy and test the app"],["Read a spreadsheet with Python","Clean data","Generate a report"],["Build a portfolio page","Tailor a CV","Practise a mock interview"],["Summarise meeting notes","Draft work emails","Verify outputs before sharing"],["Import data with Power Query","Clean recurring reports","Refresh a dashboard"],["Map a team process","Automate an approval","Log and test the results"],["Prepare a source library","Test an FAQ assistant","Route unanswered questions"],["Plan a content calendar","Draft campaign assets","Review copy for accuracy"],["Capture enquiries","Set up staff alerts","Track follow-ups"],["Define a target audience","Draft a campaign","Measure responses"],["Build a landing page","Connect a lead form","Test enquiry delivery"],["Write customer FAQs","Design a handoff","Test sample conversations"],["Organise business data","Build a KPI dashboard","Share a weekly report"]];
+const intermediateCourses = new Set([11,12,13,16,17,18,24]);
+const featuredCourses = [courseGroups[0][0], courseGroups[2][0], courseGroups[3][0]];
+
+function renderCourseCards(choices) {
+  const cards = (choices.length ? choices : featuredCourses).map(title => {
+    const index = fullCatalog.indexOf(title);
+    const group = courseGroups.findIndex(courses => courses.includes(title));
+    const card = document.createElement('article');
+    card.className = 'course-card';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const audience = document.createElement('p');
+    audience.textContent = learner.options[group + 1].text + ' · ' +
+      (intermediateCourses.has(index) ? 'Intermediate' : 'Beginner');
+    const practice = document.createElement('ul');
+    for (const exercise of courseExercises[index]) {
+      const item = document.createElement('li');
+      item.textContent = exercise;
+      practice.append(item);
+    }
+    const availability = document.createElement('p');
+    availability.textContent = 'Ask about duration and availability online or in Urimari.';
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.textContent = 'Choose course';
+    action.setAttribute('aria-label', 'Choose ' + title);
+    action.addEventListener('click', () => {
+      if (learner.selectedIndex < 1) {
+        learner.selectedIndex = group + 1;
+        updateCourses();
+      }
+      courseSelect.value = title;
+      const target = panel.hidden ? document.querySelector('#confirmation') : document.querySelector('#name');
+      target.focus();
+    });
+    card.append(heading, audience, practice, availability, action);
+    return card;
+  });
+  courseCards.replaceChildren(...cards);
+}
+
 
 function updateCourses() {
   const inDemo = !learner.disabled;
@@ -223,11 +320,13 @@ function updateCourses() {
   courseSelect.value = choices.includes(previous) || (inDemo && selectedCategory >= 0 && previous === guidanceOption)
     ? previous : '';
   courseSelect.disabled = inDemo && selectedCategory < 0;
+  if (inDemo) renderCourseCards(choices);
 }
 
 function updateDemoMode() {
   const active = location.hash === '#demo';
   demoTools.hidden = !active;
+  demoSections.forEach(section => { section.hidden = !active; });
   learnerField.hidden = !active;
   learner.disabled = !active;
   learner.required = active;
