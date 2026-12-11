@@ -124,6 +124,19 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
     <button type="button" id="use-sample">Fill with sample details</button>
   </div>
   <form action="/enquiries" method="post">
+      <div class="field" id="learner-field" hidden>
+      <label for="learner-category">Who are you learning as?</label>
+      <select id="learner-category" name="learner_category" disabled>
+        <option value="">Select your learner category</option>
+        <option>Middle school student (Classes 6–8)</option>
+        <option>High school student (Classes 9–12)</option>
+        <option>College student or recent graduate</option>
+        <option>Working professional</option>
+        <option>Business owner or freelancer</option>
+        <option>Not sure yet</option>
+      </select>
+      <label class="choice" id="show-all-field" hidden><input type="checkbox" id="show-all-courses">Show all courses</label>
+    </div>
     <div class="grid">
       <div class="field"><label for="name">Student name</label><input id="name" name="student_name" autocomplete="name" placeholder="Enter your full name" maxlength="150" required></div>
       <div class="field"><label for="mobile">Mobile number</label><input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" title="Enter exactly 10 digits" required></div>
@@ -181,7 +194,50 @@ const slot = document.querySelector('#demo-time');
 const demoTools = document.querySelector('#demo-tools');
 const sampleButton = document.querySelector('#use-sample');
 
-function updateDemoMode() { demoTools.hidden = location.hash !== '#demo'; }
+const learnerField = document.querySelector('#learner-field');
+const learner = document.querySelector('#learner-category');
+const showAllField = document.querySelector('#show-all-field');
+const showAll = document.querySelector('#show-all-courses');
+const courseSelect = document.querySelector('#course');
+const existingCourses = Array.from(courseSelect.options).slice(1).map(option => option.value);
+const courseGroups = [
+  ['Computer Applications & Digital Office Skills', 'Creative Coding with Scratch', 'AI for School Projects', 'Digital Safety for Students'],
+  ['AI for Study & School Projects', 'Python for Beginners', 'Prompt Engineering Fundamentals', 'Excel & Google Sheets Essentials', 'Website Building with AI & No-Code'],
+  ['AI Automation & Workflow Builder', 'Prompt Engineering & AI Productivity', 'Data Analytics with Excel, SQL & Power BI', 'Build & Deploy Your First AI App', 'Python for Automation', 'AI for Career Launch'],
+  ['AI Tools for Office Productivity', 'Excel, Power Query & Reporting Automation', 'AI Automation for Office Teams', 'AI Chatbots & Knowledge Assistants', 'AI Content Creation & Digital Marketing'],
+  ['No-Code Automation for Small Business', 'AI for Marketing & Content', 'Website & Lead Capture Setup', 'Customer Support Chatbots', 'Business Dashboards with Google Sheets']
+];
+const fullCatalog = [...new Set(courseGroups.flat())];
+const guidanceOption = 'Help me choose a course';
+
+function updateCourses() {
+  const inDemo = !learner.disabled;
+  const selectedCategory = learner.selectedIndex - 1;
+  const previous = courseSelect.value;
+  showAllField.hidden = !inDemo || selectedCategory < 0 || selectedCategory >= courseGroups.length;
+  const choices = !inDemo ? existingCourses : selectedCategory < 0 ? [] :
+    showAll.checked || selectedCategory >= courseGroups.length ? fullCatalog : courseGroups[selectedCategory];
+  courseSelect.replaceChildren(new Option(inDemo && selectedCategory < 0 ? 'Choose your learner category first' : 'Select a course', ''));
+  for (const title of choices) courseSelect.add(new Option(title));
+  if (inDemo && selectedCategory >= 0) courseSelect.add(new Option(guidanceOption));
+  courseSelect.value = choices.includes(previous) || (inDemo && selectedCategory >= 0 && previous === guidanceOption)
+    ? previous : '';
+  courseSelect.disabled = inDemo && selectedCategory < 0;
+}
+
+function updateDemoMode() {
+  const active = location.hash === '#demo';
+  demoTools.hidden = !active;
+  learnerField.hidden = !active;
+  learner.disabled = !active;
+  learner.required = active;
+  updateCourses();
+}
+learner.addEventListener('change', () => {
+  showAll.checked = false;
+  updateCourses();
+});
+showAll.addEventListener('change', updateCourses);
 function updateSlot() {
   document.querySelector('#demo-slot').hidden = !demo.checked;
   slot.disabled = !demo.checked;
@@ -198,7 +254,13 @@ window.addEventListener('hashchange', updateDemoMode);
 demo.addEventListener('change', updateSlot);
 mobile.addEventListener('input', () => { mobile.value = mobile.value.replace(/[^0-9]/g, '').slice(0, 10); });
 sampleButton.addEventListener('click', () => {
-  const sample = { student_name: 'DEMO Student', mobile: '0000000000', course: 'Spoken English',
+  if (!learner.value) {
+    learner.value = 'College student or recent graduate';
+    updateCourses();
+  }
+  const suggestedCourse = Array.from(courseSelect.options).some(option => option.value === 'AI Automation & Workflow Builder')
+    ? 'AI Automation & Workflow Builder' : courseSelect.options[1]?.value;
+  const sample = { student_name: 'DEMO Student', mobile: '0000000000', course: suggestedCourse,
     learning_mode: 'Online Classes (Google Meet)', question: 'DEMO: When does the next batch start?' };
   for (const [name, value] of Object.entries(sample)) {
     const field = form.elements.namedItem(name);
@@ -230,6 +292,7 @@ form.addEventListener('submit', async event => {
     if (!response.ok || !result.ok) throw new Error(result.message || 'Please try again.');
     document.querySelector('#summary').textContent = payload.student_name.trim() + ' · ' + payload.course;
     form.reset();
+    updateCourses();
     updateSlot();
     previousPayload = undefined;
     panel.hidden = true;
