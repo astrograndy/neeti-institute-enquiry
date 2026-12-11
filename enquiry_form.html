@@ -134,7 +134,7 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
   <h1>Start Your Learning Journey – Course Enquiry</h1>
   <p>Fill out the form below, and our academic counselor will contact you within 2 hours</p>
 </header>
-<section class="panel demo-section" id="course-catalog" aria-labelledby="catalog-title" hidden>
+<section class="panel demo-section" data-flagship-duration="4 weeks" data-flagship-schedule="Saturday and Sunday, 11:00 AM–12:30 PM IST" data-flagship-fee="₹2,999 total, including practice exercises" id="course-catalog" aria-labelledby="catalog-title" hidden>
   <h2 id="catalog-title">Find a course</h2>
   <p>Choose your learner category to explore courses and what you’ll practise.</p>
       <div class="field" id="learner-field" hidden>
@@ -228,8 +228,8 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
 </main>
 <footer>
   <p>Live Interactive Batches</p>
-  <p>Contact phone: <a href="tel:+918002471685">+91 8002471685</a> · Address: Urimari, chiefhouse, Hazaribagh Jharkhand 825311</p>
-  <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Urimari%2C%20chiefhouse%2C%20Hazaribagh%20Jharkhand%20825311" target="_blank" rel="noopener noreferrer">Find the address on Google Maps</a> · Call to confirm visiting hours and the nearest landmark.</p>
+  <p>Contact phone: <a href="tel:+918002471685">+91 8002471685</a> · Address: Yashwant Nagar, Hazaribagh, Jharkhand 825301 (near Markham College of Commerce)</p>
+  <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Yashwant%20Nagar%2C%20near%20Markham%20College%20of%20Commerce%2C%20Hazaribagh%2C%20Jharkhand%20825301" target="_blank" rel="noopener noreferrer">Find the address on Google Maps</a> · Call to confirm visiting hours.</p>
 </footer>
 <!--WHATSAPP-->
 <script>
@@ -286,7 +286,14 @@ function renderCourseCards(choices) {
       practice.append(item);
     }
     const availability = document.createElement('p');
-    availability.textContent = 'Ask about duration and availability online or in Urimari.';
+    if (title === courseGroups[2][0]) {
+      const plan = document.querySelector('#course-catalog').dataset;
+      availability.textContent = 'Provisional demo listing: ' + plan.flagshipDuration + ' · ' +
+        plan.flagshipSchedule + ' · ' + plan.flagshipFee +
+        ' · Classroom: Yashwant Nagar, Hazaribagh. Ask your counsellor to confirm the next batch and fee.';
+    } else {
+      availability.textContent = 'Ask about duration and availability online or in Hazaribagh.';
+    }
     const action = document.createElement('button');
     action.type = 'button';
     action.textContent = 'Choose course';
