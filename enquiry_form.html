@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#dceeff">
+<meta name="theme-color" content="#161819">
 <title>Course enquiry | Apex Skill Academy</title>
 <style>
 :root {
@@ -203,22 +203,79 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
   .season-icon { font-size: 2rem; }
   .season-spark { font-size: .7rem; }
 }
+
+/* Charcoal glass theme */
+:root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f7f8f4; background: #161819; --muted: #cbd2cf; --edge: #ffffff35; --glass: #303436; --blue: #ddfa84; --shadow: 0 20px 55px #0005, inset 0 1px #ffffff24; }
+body { background: radial-gradient(ellipse at 78% 0%, #605751, transparent 58%), radial-gradient(ellipse at 10% 70%, #324140, transparent 48%), linear-gradient(120deg,#171a1b,#242627 65%,#161819); background-attachment: fixed; }
+main, footer { width: min(calc(100% - 2rem), 64rem); }
+main { padding-top: clamp(1rem, 4vw, 2.5rem); }
+header, .panel, footer { border-radius: clamp(1.2rem, 3vw, 1.8rem); background: linear-gradient(145deg,#414446,#24282a); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  header, .panel, footer, .site-nav, .chat { background: linear-gradient(145deg,#ffffff22,#1e2225be 68%); -webkit-backdrop-filter: blur(24px) saturate(125%); backdrop-filter: blur(24px) saturate(125%); }
+}
+.site-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem .65rem; margin-bottom: 1rem; border: 1px solid var(--edge); border-radius: 1.4rem; box-shadow: var(--shadow); background-color: #282c2d; }
+.brand { color: inherit; background: #ffffff12; }
+.brand img { width: 2rem; height: 2rem; }
+.site-links { display: flex; flex-wrap: wrap; gap: .35rem; }
+.site-links a { display: inline-flex; align-items: center; padding: .45rem .8rem; min-height: 2.75rem; color: inherit; text-decoration: none; border-radius: 2rem; }
+.site-links a:hover { background: #ffffff1c; }
+.hero-banner h1 { margin-top: 0; color: inherit; font-size: clamp(2.15rem, 5.6vw, 4.1rem); text-wrap: initial; }
+.hero-banner::before, .hero-banner::after { content: none; }
+.hero-intro { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 2.25rem); }
+.hero-trainee, .course-card, #demo-tools { background: #ffffff0d; border-color: var(--edge); }
+.season-art {
+  --season-glow: #c9e4ff;
+  min-height: 13rem;
+  aspect-ratio: 1.45;
+  overflow: hidden;
+  isolation: isolate;
+  border-color: var(--edge);
+  border-radius: 1.4rem;
+  background: linear-gradient(125deg,#ffffff24,transparent 37%), repeating-linear-gradient(90deg,transparent 0 2.8rem,#ffffff0f 2.8rem calc(2.8rem + 1px)), radial-gradient(ellipse at 62% 38%,color-mix(in srgb,var(--season-glow) 26%,#33383a),#1c2022 75%);
+  box-shadow: inset 0 1px #ffffff34,0 14px 36px #0004;
+}
+.glass-ribbon { position: absolute; width: 86%; height: 39%; border: 1px solid #ffffff6b; border-radius: 100%; background: linear-gradient(145deg,#fff5,#ffffff10 38%,#14171949 73%,#fff3); box-shadow: inset 0 2px 8px #fff3,0 8px 22px #0003; transform: rotate(-28deg); }
+.glass-ribbon:first-child { translate: -3% -22%; rotate: 15deg; }
+.glass-ribbon:nth-child(2) { translate: 2% 11%; }
+.glass-ribbon:last-child { translate: 9% 40%; rotate: -9deg; border-bottom-color: var(--season-glow); box-shadow: inset 0 -2px 12px color-mix(in srgb,var(--season-glow) 40%,transparent); }
+button, #use-sample { color: #171f0a; background: linear-gradient(155deg,#edffa2,#c8ed53); box-shadow: inset 0 1px #ffffff9e,0 4px 18px #0c120960; border-color: #edffab80; }
+button:hover:not(:disabled), #use-sample:hover:not(:disabled) { background: #e9ff9a; }
+input:not([type=radio],[type=checkbox]), select, textarea, .choice, .demo-option { background: #151819b8; border-color: #ffffff55; }
+.choice:has(:checked), .demo-option:has(:checked) { background: #dafe7720; }
+::placeholder { color: #bcc5c1; }
+:focus-visible { outline-color: var(--blue); }
+.demo-section details { border-color: var(--edge); }
+#status[data-error] { color: #ffb0bc; }
+.success { border-color: #a7e8ae75; }
+.success h2, .chat { color: #b9f4c1; }
+.chat { background-color: #29382d; }
+@media (max-width: 43rem) {
+  .hero-intro { display: grid; grid-template-columns: 1fr; }
+  .season-art { order: 0; width: 100%; min-height: 0; aspect-ratio: 2.65; margin: 0; }
+  .glass-ribbon { width: 65%; }
+}
 </style>
 </head>
 <body>
 <main>
+<nav class="site-nav" aria-label="Main navigation">
+  <div class="brand"><img src="/apex-logo.png" alt="" width="60" height="60">Apex Skill Academy</div>
+  <div class="site-links">
+    <a id="nav-courses" href="#course-catalog" hidden>Courses</a>
+    <a href="#enquiry-panel">Enquire</a>
+  </div>
+</nav>
 <header class="hero-banner">
   <div class="hero-intro">
     <div>
-      <div class="brand"><img src="/apex-logo.png" alt="" width="60" height="60">Apex Skill Academy</div>
       <h1>Build practical AI and digital skills</h1>
       <p>Explore courses for school, college, and work. Ask about a free demo or speak with a counsellor.</p>
       <button type="button" id="hero-start">Explore courses</button>
     </div>
     <div class="season-art" data-theme="winter" aria-hidden="true">
-      <span class="season-spark">❅</span>
-      <span class="season-icon">❄</span>
-      <span class="season-spark">❅</span>
+      <span class="glass-ribbon"></span>
+      <span class="glass-ribbon"></span>
+      <span class="glass-ribbon"></span>
     </div>
   </div>
   <section class="hero-trainee demo-section" id="trainee-profile" aria-labelledby="trainee-title" hidden>
@@ -360,15 +417,7 @@ function getBannerTheme(date) {
 }
 
 const bannerArt = document.querySelector('.season-art');
-const bannerTheme = getBannerTheme(new Date());
-const bannerDecorations = {
-  winter: ['❄', '❅'], summer: ['☀', '✦'], monsoon: ['☔', '✧'], autumn: ['🍂', '✦'],
-  holi: ['🎨', '✧'], dussehra: ['🏹', '✦'], diwali: ['🪔', '✦'], christmas: ['🎄', '✧']
-};
-const [bannerIcon, bannerSpark] = bannerDecorations[bannerTheme];
-bannerArt.dataset.theme = bannerTheme;
-bannerArt.querySelector('.season-icon').textContent = bannerIcon;
-bannerArt.querySelectorAll('.season-spark').forEach(spark => { spark.textContent = bannerSpark; });
+bannerArt.dataset.theme = getBannerTheme(new Date());
 
 const form = document.querySelector('form');
 const panel = document.querySelector('#enquiry-panel');
@@ -399,7 +448,7 @@ const courseGroups = [
 const fullCatalog = [...new Set(courseGroups.flat())];
 const guidanceOption = 'Help me choose a course';
 const courseCards = document.querySelector('#course-cards');
-const demoSections = ['#course-catalog', '#demo-guide', '#course-information', '#trainee-profile', '#course-faq']
+const demoSections = ['#nav-courses', '#course-catalog', '#demo-guide', '#course-information', '#trainee-profile', '#course-faq']
   .map(selector => document.querySelector(selector));
 const courseExercises = [["Format a document","Build a spreadsheet","Organise files in a shared folder"],["Build a Scratch animation","Use loops and conditions","Make a short interactive game"],["Turn a topic into research questions","Check AI answers against sources","Present your findings"],["Spot suspicious links","Create safer passwords","Recognise misleading AI content"],["Make a revision quiz","Check sources","Prepare an original presentation"],["Write a script with variables","Use loops and functions","Build a short quiz"],["Write a prompt with context","Compare two outputs","Check claims against evidence"],["Write spreadsheet formulas","Build a chart","Summarise a table"],["Design a landing page","Add an enquiry form","Test it on a phone"],["Capture leads with a form","Connect Sheets and email","Stop reminders after booking"],["Build a prompt library","Draft a short report","Check AI output before sharing"],["Clean a dataset","Query it with SQL","Build a Power BI dashboard"],["Build a simple app interface","Connect an AI feature","Deploy and test the app"],["Read a spreadsheet with Python","Clean data","Generate a report"],["Build a portfolio page","Tailor a CV","Practise a mock interview"],["Summarise meeting notes","Draft work emails","Verify outputs before sharing"],["Import data with Power Query","Clean recurring reports","Refresh a dashboard"],["Map a team process","Automate an approval","Log and test the results"],["Prepare a source library","Test an FAQ assistant","Route unanswered questions"],["Plan a content calendar","Draft campaign assets","Review copy for accuracy"],["Capture enquiries","Set up staff alerts","Track follow-ups"],["Define a target audience","Draft a campaign","Measure responses"],["Build a landing page","Connect a lead form","Test enquiry delivery"],["Write customer FAQs","Design a handoff","Test sample conversations"],["Organise business data","Build a KPI dashboard","Share a weekly report"]];
 const intermediateCourses = new Set([11,12,13,16,17,18,24]);
