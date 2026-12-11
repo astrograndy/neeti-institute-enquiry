@@ -125,6 +125,8 @@ footer { margin-bottom: 5rem; }
 @media (max-width: 36rem) { main, footer { width: calc(100% - 1.5rem); } .hero-intro, .course-grid, .grid, .choices { grid-template-columns: 1fr; } .hero-intro { gap: .25rem; } .workflow-art { max-height: 13rem; } .site-nav { border-radius: 1.15rem; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 .enquiry-layout:has(#demo-guide[hidden]) { grid-template-columns: 1fr; max-width: 44rem; margin-inline: auto; }
+.workflow-art { width: min(100%, 30rem); height: auto; max-height: none; justify-self: center; mask-image: linear-gradient(to right,transparent,#000 6%,#000 94%,transparent), linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent); mask-composite: intersect; }
+@media (max-width: 36rem) { .workflow-art { width: min(100%, 21rem); } }
 </style>
 </head>
 <body>
