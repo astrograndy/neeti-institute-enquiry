@@ -163,15 +163,64 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
   .hero-banner::before { right: -14rem; top: -10rem; }
   .trainee-profile { grid-template-columns: 5.5rem minmax(0, 1fr); }
 }
+
+.hero-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 28%);
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+}
+.season-art {
+  --season-ink: #175a8f;
+  --season-glow: #a8ddff;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #fff, var(--season-glow));
+  box-shadow: 0 0 0 .45rem #ffffff57, 0 0 0 1.05rem #ffffff36, 0 .8rem 2rem #244f8026;
+  color: var(--season-ink);
+}
+.season-art[data-theme="summer"], .season-art[data-theme="diwali"], .season-art[data-theme="dussehra"] {
+  --season-ink: #8c4811;
+  --season-glow: #ffd28f;
+}
+.season-art[data-theme="monsoon"], .season-art[data-theme="christmas"] {
+  --season-ink: #146555;
+  --season-glow: #a4e2d3;
+}
+.season-art[data-theme="holi"] { --season-ink: #8b336e; --season-glow: #fbc5e8; }
+.season-art[data-theme="autumn"] { --season-ink: #93501c; --season-glow: #f1d2a3; }
+.season-icon { font-size: clamp(3rem, 7vw, 5rem); line-height: 1; }
+.season-spark { position: absolute; line-height: 1; font-size: 1.35rem; }
+.season-spark:first-child { top: 17%; left: 19%; }
+.season-spark:last-child { bottom: 19%; right: 17%; }
+@media (max-width: 35rem) {
+  .hero-intro { display: flex; flex-direction: column; align-items: stretch; }
+  .season-art { order: -1; width: 4.25rem; align-self: flex-end; margin: .35rem .6rem .4rem 0; }
+  .season-icon { font-size: 2rem; }
+  .season-spark { font-size: .7rem; }
+}
 </style>
 </head>
 <body>
 <main>
 <header class="hero-banner">
-  <div class="brand"><img src="/apex-logo.png" alt="" width="60" height="60">Apex Skill Academy</div>
-  <h1>Build practical AI and digital skills</h1>
-  <p>Explore courses for school, college, and work. Ask about a free demo or speak with a counsellor.</p>
-  <button type="button" id="hero-start">Explore courses</button>
+  <div class="hero-intro">
+    <div>
+      <div class="brand"><img src="/apex-logo.png" alt="" width="60" height="60">Apex Skill Academy</div>
+      <h1>Build practical AI and digital skills</h1>
+      <p>Explore courses for school, college, and work. Ask about a free demo or speak with a counsellor.</p>
+      <button type="button" id="hero-start">Explore courses</button>
+    </div>
+    <div class="season-art" data-theme="winter" aria-hidden="true">
+      <span class="season-spark">❅</span>
+      <span class="season-icon">❄</span>
+      <span class="season-spark">❅</span>
+    </div>
+  </div>
   <section class="hero-trainee demo-section" id="trainee-profile" aria-labelledby="trainee-title" hidden>
     <h2 id="trainee-title">Meet Our Trainees</h2>
     <div class="trainee-profile">
@@ -285,6 +334,42 @@ footer { margin-bottom: 5.5rem; font-size: .9rem; }
 </footer>
 <!--WHATSAPP-->
 <script>
+function getBannerTheme(date) {
+  const parts = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const calendarDay = Date.UTC(Number(year), Number(month) - 1, Number(day));
+  // Movable festival dates follow the IIRS holiday calendar. Add new years here as published.
+  const movableFestivals = {
+    2026: [['03-04', 'holi'], ['10-20', 'dussehra'], ['11-08', 'diwali']],
+    2027: [['03-23', 'holi'], ['10-09', 'dussehra'], ['10-29', 'diwali']]
+  };
+  const festivals = [...(movableFestivals[year] || []), ['12-25', 'christmas']];
+  const festival = festivals.find(([date]) => {
+    const festivalDay = Date.parse(year + '-' + date + 'T00:00:00Z');
+    const daysUntil = (festivalDay - calendarDay) / 86400000;
+    return daysUntil >= -1 && daysUntil <= 3;
+  });
+  if (festival) return festival[1];
+  const monthNumber = Number(month);
+  if (monthNumber <= 2 || monthNumber === 12) return 'winter';
+  if (monthNumber <= 5) return 'summer';
+  if (monthNumber <= 9) return 'monsoon';
+  return 'autumn';
+}
+
+const bannerArt = document.querySelector('.season-art');
+const bannerTheme = getBannerTheme(new Date());
+const bannerDecorations = {
+  winter: ['❄', '❅'], summer: ['☀', '✦'], monsoon: ['☔', '✧'], autumn: ['🍂', '✦'],
+  holi: ['🎨', '✧'], dussehra: ['🏹', '✦'], diwali: ['🪔', '✦'], christmas: ['🎄', '✧']
+};
+const [bannerIcon, bannerSpark] = bannerDecorations[bannerTheme];
+bannerArt.dataset.theme = bannerTheme;
+bannerArt.querySelector('.season-icon').textContent = bannerIcon;
+bannerArt.querySelectorAll('.season-spark').forEach(spark => { spark.textContent = bannerSpark; });
+
 const form = document.querySelector('form');
 const panel = document.querySelector('#enquiry-panel');
 const success = document.querySelector('#success');
