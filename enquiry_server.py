@@ -81,7 +81,17 @@ def forward_enquiry(endpoint, token, raw):
         if mode not in LEARNING_MODES:
             return 400, {"ok": False, "message": "Please choose a learning mode."}
         preference = body.get("demo_time")
+        category = body.get("learner_category", "")
+        allowed_categories = (
+            "", "Middle school student (Classes 6–8)", "High school student (Classes 9–12)",
+            "College student or recent graduate", "Working professional",
+            "Business owner or freelancer", "Not sure yet",
+        )
+        if category not in allowed_categories:
+            return 400, {"ok": False, "message": "Please choose a valid learner category."}
         details = [enquiry["question"], f"Preferred learning mode: {mode}"]
+        if category:
+            details.append(f"Learner category: {category}")
         if body.get("wants_demo") is True:
             try:
                 if not isinstance(preference, str) or not re.fullmatch(
