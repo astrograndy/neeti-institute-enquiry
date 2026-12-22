@@ -90,6 +90,9 @@ class ServerTest(ServerCase):
     def test_deeply_nested_json_is_rejected(self):
         self.assertEqual(self.request("POST", "/enquiries", "[" * 11000)[0], 400)
 
+    def test_question_without_a_learning_mode_is_saved(self):
+        self.assertEqual(self.submit(learning_mode="Not decided yet"), 200)
+
     def test_unknown_course_is_rejected(self):
         self.assertEqual(self.submit(course="Not a real course"), 400)
         self.assertEqual(self.sheet.saved, [])
@@ -163,6 +166,23 @@ class SheetInstituteTest(ServerCase):
             self.assertIn(text, page)
         for text in ("Apex", "apex", "Hazaribagh", "2,999", "8002471685", "@gmail.com", "javascript:", 'id="trainee-profile"'):
             self.assertNotIn(text, page)
+
+    def test_optional_details_appear_only_when_given(self):
+        self.server.institute.load()
+        page = self.page()[1]
+        for text in ("Who teaches you", "What students say", "Inside our classes", "refund terms?</summary>", "<dt>Fee"):
+            self.assertNotIn(text, page)
+        self.answer["profile"] = {
+            **self.PROFILE, "hours": "9 to 5", "refund": "Before class two", "photos": ["https://x.invalid/a.jpg", "http://bad"],
+            "teachers": [{"name": "Neha <b>", "about": "8 years"}], "reviews": [{"text": "Clear", "name": "Ravi"}, "junk"],
+            "course_details": [{"name": "Tally & GST", "about": "Accounts", "duration": "2 months", "fee": "₹2,000"}],
+        }
+        self.server.institute.load()
+        page = self.page()[1]
+        for text in ("Neha &lt;b&gt;", "8 years", "Clear", "Ravi", "9 to 5", "Before class two", "2 months", "₹2,000",
+                     'src="https://x.invalid/a.jpg"'):
+            self.assertIn(text, page)
+        self.assertNotIn("http://bad", page)
 
     def test_only_this_institutes_courses_are_accepted(self):
         self.server.institute.load()

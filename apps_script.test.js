@@ -457,3 +457,16 @@ test('missed demos are nudged on days 1 and 3 only', () => {
   for (let day = 1; day <= 6; day++) { world.after(1); counts.push(world.to('asha@example.com').length - 1); }
   assert.deepEqual(counts, [1, 1, 2, 2, 2, 2]);
 });
+
+test('course, teacher and review lines are split into their parts', () => {
+  const world = google();
+  world.story({courses: 'Spoken English | Speak, listen and read | 3 months | ₹3,000\nTally', teachers: 'Neha | 8 years',
+    reviews: 'Good, clear; I liked it | Ravi\nHelpful', photos: 'https://x.invalid/a.jpg\nnot a link'});
+  const {profile} = JSON.parse(world.context.doPost({postData: {contents: JSON.stringify(
+    {action: 'site_profile', token: world.properties.WEBHOOK_TOKEN})}}));
+  assert.deepEqual(profile.courses, ['Spoken English', 'Tally']);
+  assert.deepEqual(profile.course_details[0], {name: 'Spoken English', about: 'Speak, listen and read', duration: '3 months', fee: '₹3,000'});
+  assert.deepEqual(profile.teachers, [{name: 'Neha', about: '8 years'}]);
+  assert.deepEqual(profile.reviews, [{text: 'Good, clear; I liked it', name: 'Ravi'}, {text: 'Helpful', name: ''}]);
+  assert.deepEqual(profile.photos, ['https://x.invalid/a.jpg']);
+});

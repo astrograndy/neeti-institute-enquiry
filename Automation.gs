@@ -17,10 +17,15 @@ const STORY = [
   ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Sharma Classes'],
   ['headline', 'In one line, we help students to / एक लाइन में, हम सिखाते हैं', 'Speak English with confidence'],
   ['about', 'A little more about us / हमारे बारे में थोड़ा और', 'Small batches for school and college students. Ask about a free demo.'],
-  ['courses', 'We teach these courses, one per line / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक', 'Spoken English\nComputer Basics'],
+  ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक: नाम | क्या सीखेंगे | समय | फीस', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
   ['phone', 'Students can call us on / छात्र इस नंबर पर कॉल करें', '98765 43210'],
   ['whatsapp', 'Our WhatsApp number, if different / WhatsApp नंबर, अगर अलग हो', '98765 43210'],
   ['address', 'You can visit us at / हमारा पता है', 'Main Road, Ranchi, Jharkhand 834001'],
+  ['hours', 'We are open / हम इस समय खुले रहते हैं', 'Monday to Saturday, 9 AM to 7 PM'],
+  ['teachers', 'Our teachers, one per line: name | experience / हमारे शिक्षक, हर लाइन में एक: नाम | अनुभव', 'Neha Verma | 8 years teaching English'],
+  ['photos', 'Links to photos of our classes, one per line / क्लास की फोटो के लिंक, हर लाइन में एक', 'https://example.com/class.jpg'],
+  ['reviews', 'Real student reviews, with permission, one per line: review | name / छात्रों की असली राय, अनुमति से: राय | नाम', 'I can now speak in interviews | Ravi, 2026 batch'],
+  ['refund', 'Our cancellation and refund terms / कैंसिल और रिफंड के नियम', 'Full refund before the second class.'],
   ['logo', 'Link to our logo image / लोगो की तस्वीर का लिंक', 'https://example.com/logo.png'],
   ['admin_email', 'Send new enquiry alerts to / नई एन्क्वायरी का अलर्ट इस Gmail पर भेजें', 'owner@gmail.com'],
   ['counsellors', 'Our counsellors, one per line with email / हमारे काउंसलर, हर लाइन में एक, ईमेल के साथ', 'Asha asha@gmail.com\nRavi ravi@gmail.com'],
@@ -106,7 +111,15 @@ function apexInstitute_(workbook) {
   const list = text => text.split(/[\n;]/.test(text) ? /[\n;]/ : ',').map(item => item.trim()).filter(Boolean);
   const link = text => /^https:\/\/[^\s"'<>]+$/.test(text) ? text : '';
   const digits = text => text.replace(/\D/g, '').replace(/^0+/, '').replace(/^(\d{10})$/, '91$1');
-  site.courses = [...new Set(list(site.courses))].slice(0, 60).map(course => course.slice(0, 150));
+  // Each line may hold several parts, such as: name | what they learn | duration | fee
+  const parts = (text, ...keys) => (text.includes('|') ? text.split('\n') : list(text)).map(line => line.split('|'))
+    .filter(cells => cells[0].trim())
+    .map(cells => Object.fromEntries(keys.map((key, index) => [key, (cells[index] || '').trim()])));
+  site.course_details = parts(site.courses, 'name', 'about', 'duration', 'fee').slice(0, 60);
+  site.courses = [...new Set(site.course_details.map(course => course.name.slice(0, 150)))];
+  site.teachers = parts(site.teachers, 'name', 'about');
+  site.reviews = site.reviews.split('\n').filter(line => line.trim()).flatMap(line => parts(line + '|', 'text', 'name'));
+  site.photos = site.photos.split('\n').map(text => link(text.trim())).filter(Boolean);
   site.counsellors = list(site.counsellors).map(text => {
     const email = (text.match(/[^\s<>()]+@[^\s<>()]+/) || [''])[0];
     return {name: text.replace(email, '').replace(/[<>()]/g, '').trim() || email, email: validStudentReplyEmail_(email) ? email : ''};
@@ -123,8 +136,9 @@ function apexInstitute_(workbook) {
 function apexPublicProfile_(workbook) {
   const site = apexInstitute_(workbook);
   if (site.missing.length) return {ok: false, error: 'Fill these in the ' + STORY_TAB + ' tab: ' + site.missing.join(', ')};
-  const {name, headline, about, courses, phone, whatsapp, address, logo} = site;
-  return {ok: true, profile: {name, headline, about, courses, phone, whatsapp, address, logo}};
+  const open = ['name', 'headline', 'about', 'courses', 'course_details', 'phone', 'whatsapp', 'address', 'hours', 'teachers',
+    'photos', 'reviews', 'refund', 'logo'];
+  return {ok: true, profile: Object.fromEntries(open.map(key => [key, site[key]]))};
 }
 
 function apexToken_() {

@@ -21,7 +21,7 @@ from apex_admin import ADMIN_PAGE, MAX_REQUEST, Admin, SheetError, qr_image
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
 BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
-LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
+LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom", "Not decided yet")
 IST = timezone(timedelta(hours=5, minutes=30))
 # Keep in step with the courses in enquiry_form.html; the tests compare the two lists.
 COURSES = {
