@@ -267,6 +267,23 @@ test('cancelling a demo already deleted in Google Calendar is not an error', () 
   assert.equal(world.get('a', 'calendar_status'), 'Cancelled');
 });
 
+test('everything except demo bookings works without the Calendar service', () => {
+  const world = google();
+  const calendar = world.context.Calendar;
+  delete world.context.Calendar;
+  world.context.setUpApex();
+  world.enquire('a', EMAIL);
+  world.run();
+  world.set('a', 'demo_at', new Date(world.now + 2 * DAY));
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  assert.equal(world.emails.length, 2);
+  assert.match(world.get('a', 'calendar_status'), /Calendar API/);
+  world.context.Calendar = calendar;
+  world.run();
+  assert.match(world.get('a', 'calendar_status'), /^Booked/);
+});
+
 test('the student gets one reminder in the last 24 hours', () => {
   const world = google();
   world.enquire('a', EMAIL);

@@ -26,9 +26,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // ---------- One-time setup ----------
 
 function setUpApex() {
-  if (typeof Calendar === 'undefined') {
-    throw new Error('First add the calendar: click + next to Services, choose Google Calendar API, click Add. Then run this again.');
-  }
   const workbook = SpreadsheetApp.getActiveSpreadsheet();
   workbook.setSpreadsheetTimeZone(APEX.timezone);
   const sheet = workbook.getSheetByName('Enquiries') || workbook.insertSheet('Enquiries');
@@ -61,6 +58,9 @@ function setUpApex() {
   ScriptApp.newTrigger('apexAutomation').timeBased().everyMinutes(5).create();
   console.log('Setup finished. Alerts go to ' + settings.getProperty('ALERT_EMAIL') +
     '. Copy both tokens from Project Settings > Script properties to Render.');
+  if (typeof Calendar === 'undefined') {
+    console.log('Demo bookings are still off. To turn them on, click + next to Services, choose Google Calendar API and click Add.');
+  }
 }
 
 function apexToken_() {
@@ -191,6 +191,12 @@ function apexReplies_(job, leads) {
 function apexDemos_(job, leads) {
   const contacts = apexContacts_(job.workbook);
   for (const lead of leads.values()) {
+    if (typeof Calendar === 'undefined') {
+      if (lead.demo_status === 'Confirmed' && !lead.calendar_status) {
+        apexSet_(job.workbook, lead.request_id, {calendar_status: 'Add the Google Calendar API service first'});
+      }
+      continue;
+    }
     const report = message => {
       if (lead.calendar_status !== message) apexSet_(job.workbook, lead.request_id, {calendar_status: message});
     };
