@@ -1,6 +1,6 @@
 """Serve the Apex enquiry form and forward validated submissions to Apps Script."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from html import escape
 import json
 import os
@@ -18,6 +18,27 @@ from urllib.request import Request, urlopen
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
 LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
+IST = timezone(timedelta(hours=5, minutes=30))
+# Keep in step with the courses in enquiry_form.html; the tests compare the two lists.
+COURSES = {
+    "Spoken English", "Personality Development", "Interview Preparation", "Computer Basics",
+    "IELTS / Communication Skills",
+    "Computer Applications & Digital Basics", "Creative Coding with Scratch",
+    "AI for School Projects", "Digital Safety for Students",
+    "AI for Study & School Projects", "Python for Beginners", "Prompt Engineering Fundamentals",
+    "Excel & Google Sheets Essentials", "Website Building with AI & No-Code",
+    "AI Automation & Workflow Builder", "Prompt Engineering & AI Productivity",
+    "Data Analytics with Excel, SQL & Power BI", "Build & Deploy Your First AI App",
+    "Python for Automation", "AI for Career Launch",
+    "AI Tools for Office Productivity", "Excel, Power Query & Reporting Automation",
+    "AI Automation for Office Teams", "AI Chatbots & Knowledge Assistants",
+    "AI Content Creation & Digital Marketing",
+    "No-Code Automation for Small Business", "AI for Marketing & Content",
+    "Website & Lead Capture Setup", "Customer Support Chatbots",
+    "Business Dashboards with Google Sheets",
+    "Help me choose a course",
+}
+FORMULA_START = ("=", "+", "-", "@")
 FIELD_LIMITS = {"student_name": 150, "mobile": 40, "course": 200, "question": 1200}
 REQUEST_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}")
 WEBHOOK_URL = re.compile(r"https://script\.google\.com/macros/s/[\w-]+/exec")
@@ -44,10 +65,11 @@ class SubmissionLimit:
 
 
 class EnquiryServer(ThreadingHTTPServer):
-    def __init__(self, address, endpoint, token, trusted_proxy=None):
+    def __init__(self, address, endpoint, token, trusted_proxy=None, behind_render=False):
         self.endpoint = endpoint
         self.token = token
         self.trusted_proxy = trusted_proxy
+        self.behind_render = behind_render
         self.submission_limit = SubmissionLimit()
         super().__init__(address, EnquiryHandler)
 
@@ -55,7 +77,7 @@ class EnquiryServer(ThreadingHTTPServer):
 def forward_enquiry(endpoint, token, raw):
     try:
         body = json.loads(raw)
-    except (UnicodeError, ValueError):
+    except (UnicodeError, ValueError, RecursionError):
         return 400, {"ok": False, "message": "Invalid submission."}
     if not isinstance(body, dict):
         return 400, {"ok": False, "message": "Invalid submission."}
@@ -74,9 +96,13 @@ def forward_enquiry(endpoint, token, raw):
             re.fullmatch(r"\+?[0-9 ()-]+", value) and 7 <= sum(c.isdigit() for c in value) <= 15
         ):
             return 400, {"ok": False, "message": "Please enter a valid mobile number."}
+        if field != "mobile" and value.startswith(FORMULA_START):
+            value = "'" + value  # Google Sheets then shows it as text instead of running it.
         enquiry[field] = value
 
     if apex:
+        if enquiry["course"] not in COURSES:
+            return 400, {"ok": False, "message": "Please choose a course from the list."}
         mode = body["learning_mode"]
         if mode not in LEARNING_MODES:
             return 400, {"ok": False, "message": "Please choose a learning mode."}
@@ -101,6 +127,8 @@ def forward_enquiry(endpoint, token, raw):
                 slot = datetime.fromisoformat(preference)
             except ValueError:
                 return 400, {"ok": False, "message": "Please choose a valid demo date and time."}
+            if slot.replace(tzinfo=IST) <= datetime.now(IST):
+                return 400, {"ok": False, "message": "Please choose a demo date and time in the future."}
             details.append(f"Free demo requested: {slot:%Y-%m-%d %H:%M} IST")
         enquiry["question"] = "\n".join(filter(None, details))
 
@@ -109,7 +137,7 @@ def forward_enquiry(endpoint, token, raw):
         return 400, {"ok": False, "message": "Please enter a valid email address."}
     student_email = student_email.strip()
     if student_email:
-        if len(student_email) > 254 or not re.fullmatch(
+        if len(student_email) > 254 or student_email.startswith(FORMULA_START) or not re.fullmatch(
             r"[^\s@,;<>]+@[^\s@,;<>.]+(?:\.[^\s@,;<>.]+)+", student_email
         ):
             return 400, {"ok": False, "message": "Please enter a valid email address."}
@@ -147,41 +175,55 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         if retry_after is not None:
             self.send_header("Retry-After", str(retry_after))
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def send_json(self, status, result, retry_after=None):
         self.send_content(status, "application/json", json.dumps(result).encode(), retry_after)
 
     def client_ip(self):
         peer = ip_address(self.client_address[0])
+        header = None
         if peer == self.server.trusted_proxy:
+            header = "X-Real-IP"
+        elif self.server.behind_render:
+            # Render sits behind Cloudflare, which sets this itself. X-Forwarded-For can be faked.
+            header = "CF-Connecting-IP"
+        if header:
             try:
-                return ip_address(self.headers.get("X-Real-IP", ""))
+                return ip_address(self.headers.get(header, ""))
             except ValueError:
                 pass
         return peer
 
     def render_form(self):
         phone = os.environ.get("APEX_WHATSAPP_NUMBER", "")
-        chat = '<span class="chat unavailable">WhatsApp support · coming soon</span>'
+        chat = '<span class="chat unavailable">WhatsApp<span class="chat-more"> support · coming soon</span></span>'
         if re.fullmatch(r"[1-9][0-9]{7,14}", phone):
             message = urlencode({"text": "Hi Apex Skill Academy, I have an enquiry about your courses."})
             chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
-                    'target="_blank" rel="noopener noreferrer">WhatsApp Chat Support ↗</a>')
+                    'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
         return FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat).encode()
 
+    def route(self):
+        return self.path.partition("?")[0]
+
+    def do_HEAD(self):
+        self.do_GET()
+
     def do_GET(self):
-        if self.path == "/":
+        path = self.route()
+        if path == "/":
             self.send_content(200, "text/html; charset=utf-8", self.render_form())
-        elif self.path == "/apex-logo.png":
+        elif path == "/apex-logo.png":
             self.send_content(200, "image/png", LOGO.read_bytes())
-        elif self.path == "/healthz":
+        elif path == "/healthz":
             self.send_json(200, {"ok": True})
         else:
             self.send_error(404)
 
     def do_POST(self):
-        if self.path != "/enquiries":
+        if self.route() != "/enquiries":
             self.send_error(404)
             return
         length = self.headers.get("Content-Length", "")
@@ -212,8 +254,9 @@ def main():
         trusted_proxy = ip_address(proxy) if proxy else None
     except ValueError:
         raise SystemExit("NEETI_TRUSTED_PROXY must be a single IP address.")
-    with EnquiryServer((host, port), endpoint, token, trusted_proxy) as server:
-        print(f"Neeti enquiry form listening on http://{host}:{port}", flush=True)
+    behind_render = os.environ.get("RENDER") == "true"
+    with EnquiryServer((host, port), endpoint, token, trusted_proxy, behind_render) as server:
+        print(f"Apex enquiry form listening on http://{host}:{port}", flush=True)
         server.serve_forever()
 
 

@@ -1,4 +1,4 @@
-# Neeti Institute Enquiry Form
+# Apex Skill Academy Enquiry Form
 
 A student enquiry workflow that accepts course questions and records them in Google Sheets for staff follow-up.
 
@@ -11,6 +11,10 @@ A student enquiry workflow that accepts course questions and records them in Goo
 3. Apps Script queues the enquiry and a scheduled process writes it to Google Sheets. Staff review the sheet and reply manually.
 
 The live form has been tested end to end with a dummy submission. The backend includes rate limiting and a health check.
+
+## Tests
+
+Run `python -m unittest`. The tests use a stand-in for Google Sheets, so they never touch real enquiries.
 
 ## Stack
 
