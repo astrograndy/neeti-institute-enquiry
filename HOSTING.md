@@ -19,7 +19,7 @@ Add your domain or subdomain in the hosting dashboard. At your DNS provider, add
 1. Open the Google Sheet in the account that should own the enquiries. Go to Extensions > Apps Script.
 2. Replace everything in `Code.gs` with the bundled `Code.gs`. Click + next to Files, choose Script, name it `Automation`, and paste in the bundled `Automation.gs`. Save.
 3. Click + next to Services, choose Google Calendar API and click Add.
-4. Choose `setUpApex` in the function list at the top and click Run. Google asks for permission the first time. It warns that the app is not verified because you wrote it yourself: choose Advanced, then continue. Setup prepares the Sheet, creates both tokens and starts the 5-minute timer. It is safe to run again.
+4. Choose `setUpInstitute` in the function list at the top and click Run. Google asks for permission the first time. It warns that the app is not verified because you wrote it yourself: choose Advanced, then continue. Setup prepares the Sheet, creates both tokens and starts the 5-minute timer. It is safe to run again.
 5. Choose Deploy > New deployment > Web app. Set "Execute as" to Me and "Who has access" to Anyone. Deploy and copy the address ending in `/exec`.
 6. Open Project Settings > Script properties. In the website host's private environment settings, set:
    - `NEETI_WEBHOOK_URL` to the `/exec` address
@@ -30,20 +30,34 @@ Add your domain or subdomain in the hosting dashboard. At your DNS provider, add
 
 After changing `Code.gs` later, choose Deploy > Manage deployments > Edit > New version. This keeps the same address.
 
+## Add another institute
+
+Every institute uses the same scripts and website code. Only the answers in its `Institute Story` tab differ.
+
+1. Copy a Sheet that already has the scripts (File > Make a copy). The scripts are copied too; tokens and timers are not. Delete any copied enquiries and queue rows. Give the institute's own Google account ownership, or sign in to that account before copying, because emails are sent from the account that runs setup.
+2. Fill the yellow column in `Institute Story`. The name, courses and phone are required.
+3. Choose Institute > Set up or update in the Sheet's menu, then deploy the web app as described above.
+4. Create a new Render service from this repository. Set `INSTITUTE_FROM_SHEET=1`, `NEETI_HOST=0.0.0.0` and that institute's own webhook address and tokens. Never reuse another institute's values.
+5. Submit a dummy enquiry before handing over.
+
+For a sales demo, fill in `demo_student_email`: every student email and calendar invitation then goes to that address. Empty it before real students use the form. The website picks up changes to the story within about 10 minutes. The built-in Apex site keeps its own website text and ignores the story there; its emails do use the story.
+
 ## Daily use
 
 - **Book a demo:** in the Enquiries tab, check `demo_at` and set `demo_status` to Confirmed. The calendar event and invitation follow within about 5 minutes. Change `demo_at` to move it, or choose Cancelled to cancel it. Problems appear in `calendar_status`.
 - **Someone replies STOP:** set `follow_up_status` to Opted Out. Replies are not read automatically.
-- **Alerts** go to the `ALERT_EMAIL` script property.
+- **Alerts** go to `admin_email` in the story, or to the account that ran setup if it is empty.
 - Follow-ups go only to students who ticked the consent box. Leads still marked New after 8 days move to Cold.
-- Demo length, email times and contact details are at the top of `Automation.gs`; the email wording is further down.
+- After a demo, set `demo_status` to Attended to send the fee link and admission form, or Missed to offer another slot on days 1 and 3.
+- New leads are shared between the counsellors in the story in turn, and each counsellor is emailed their own leads.
+- Institute details are in the `Institute Story` tab. Email times are at the top of `Automation.gs`; the wording is further down.
 
 Five wrong passwords block a visitor from `/admin` for 15 minutes. Website settings are saved in a `Site Settings` tab, so they survive restarts. Anyone who can edit the Sheet can change the UPI details there, so limit who has edit access. `/payment` appears once you publish a UPI ID or QR code in the admin panel. Keep `APEX_ADMIN_LOCAL_TRIAL` unset on public hosting.
 
 ## Included files
 
 - `enquiry_form.html` and `apex-logo.png` contain the site design and branding. The trainee portraits and workflow artwork are embedded in the HTML.
-- `enquiry_server.py`, `apex_admin.py`, and `apex_admin.html` serve the website and owner panel.
+- `enquiry_server.py`, `institute.py`, `apex_admin.py`, and `apex_admin.html` serve the website and owner panel.
 - `Code.gs` saves enquiries and serves the admin panel. `Automation.gs` sends emails and books demos. Both run inside Google Apps Script.
 - `render.yaml` is the starter configuration for a Render deploy. `Dockerfile` and `.dockerignore` are for Docker hosts.
 - `.env.example` lists the variables. Supply your own values privately when deploying.

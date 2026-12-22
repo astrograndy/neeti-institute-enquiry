@@ -1,22 +1,43 @@
 /**
  * Emails, follow-ups and demo bookings for the Enquiries sheet. Use together with Code.gs.
- * Run setUpApex once. After that apexAutomation runs every 5 minutes by itself.
+ * Run setUpInstitute once, or use the Institute menu in the Sheet. After that apexAutomation runs every 5 minutes by itself.
  */
 const APEX = {
-  name: 'Apex Skill Academy',
-  phone: '+91 8002471685',
-  whatsapp: 'https://wa.me/918002471685',
-  address: 'Yashwant Nagar, near Markham College of Commerce, Hazaribagh, Jharkhand 825301',
-  brochure: 'https://neeti-institute-enquiry.onrender.com/apex-skill-academy-course-brochure.pdf',
   timezone: 'Asia/Kolkata',
-  demoMinutes: 60,
   followUpDays: [1, 3, 7],
+  missedDemoDays: [1, 3],
   coldAfterDays: 8,
   emailHours: [9, 19], // Follow-ups go out from 9 AM until 7 PM.
   reservedEmails: 20   // Part of Gmail's daily limit kept back for alerts to the owner.
 };
+const STORY_TAB = 'Institute Story';
+const STORY_HEADERS = ['Story / कहानी', 'Fill here / यहाँ भरें', 'Example / उदाहरण', 'key (do not change)'];
+// Everything that differs between institutes. The workflow below stays the same for all of them.
+const STORY = [
+  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Sharma Classes'],
+  ['headline', 'In one line, we help students to / एक लाइन में, हम सिखाते हैं', 'Speak English with confidence'],
+  ['about', 'A little more about us / हमारे बारे में थोड़ा और', 'Small batches for school and college students. Ask about a free demo.'],
+  ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक: नाम | क्या सीखेंगे | समय | फीस', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
+  ['phone', 'Students can call us on / छात्र इस नंबर पर कॉल करें', '98765 43210'],
+  ['whatsapp', 'Our WhatsApp number, if different / WhatsApp नंबर, अगर अलग हो', '98765 43210'],
+  ['address', 'You can visit us at / हमारा पता है', 'Main Road, Ranchi, Jharkhand 834001'],
+  ['hours', 'We are open / हम इस समय खुले रहते हैं', 'Monday to Saturday, 9 AM to 7 PM'],
+  ['teachers', 'Our teachers, one per line: name | experience / हमारे शिक्षक, हर लाइन में एक: नाम | अनुभव', 'Neha Verma | 8 years teaching English'],
+  ['photos', 'Links to photos of our classes, one per line / क्लास की फोटो के लिंक, हर लाइन में एक', 'https://example.com/class.jpg'],
+  ['reviews', 'Real student reviews, with permission, one per line: review | name / छात्रों की असली राय, अनुमति से: राय | नाम', 'I can now speak in interviews | Ravi, 2026 batch'],
+  ['refund', 'Our cancellation and refund terms / कैंसिल और रिफंड के नियम', 'Full refund before the second class.'],
+  ['logo', 'Link to our logo image / लोगो की तस्वीर का लिंक', 'https://example.com/logo.png'],
+  ['admin_email', 'Send new enquiry alerts to / नई एन्क्वायरी का अलर्ट इस Gmail पर भेजें', 'owner@gmail.com'],
+  ['counsellors', 'Our counsellors, one per line with email / हमारे काउंसलर, हर लाइन में एक, ईमेल के साथ', 'Asha asha@gmail.com\nRavi ravi@gmail.com'],
+  ['demo_minutes', 'A free demo class lasts this many minutes / फ्री डेमो क्लास कितने मिनट की है', '60'],
+  ['brochure', 'Link to our brochure / ब्रोशर का लिंक', 'https://example.com/brochure.pdf'],
+  ['fee_link', 'After the demo, students pay here / डेमो के बाद फीस भरने का लिंक', 'https://example.com/pay'],
+  ['admission_form', 'Link to our admission form / एडमिशन फॉर्म का लिंक', 'https://forms.gle/example'],
+  ['demo_student_email', 'SALES DEMO ONLY: send every student email here instead. Empty this before going live / सिर्फ डेमो दिखाने के लिए, असली काम से पहले खाली करें', 'my.test@gmail.com']
+];
+const STORY_REQUIRED = ['name', 'courses', 'phone'];
 const APEX_COLUMNS = [...ENQUIRY_COLUMNS, 'follow_up_status', 'assigned_to', 'next_follow_up', 'owner_alert',
-  'demo_status', 'demo_at', 'calendar_status', 'meet_link', 'calendar_event', 'demo_reminder'];
+  'demo_status', 'demo_at', 'calendar_status', 'meet_link', 'calendar_event', 'demo_reminder', 'after_demo'];
 const STUDENT_REPLY_HEADERS = ['request_id', 'student_email', 'student_name', 'course', 'status', 'updated_at'];
 const FOLLOW_UP_HEADERS = ['request_id', 'student_email', 'student_name', 'course', 'status', 'last_day_sent'];
 const REPLY_TAB = 'Student Reply Queue';
@@ -25,10 +46,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // ---------- One-time setup ----------
 
-function setUpApex() {
-  if (typeof Calendar === 'undefined') {
-    throw new Error('First add the calendar: click + next to Services, choose Google Calendar API, click Add. Then run this again.');
-  }
+function setUpInstitute() {
   const workbook = SpreadsheetApp.getActiveSpreadsheet();
   workbook.setSpreadsheetTimeZone(APEX.timezone);
   const sheet = workbook.getSheetByName('Enquiries') || workbook.insertSheet('Enquiries');
@@ -44,6 +62,7 @@ function setUpApex() {
   sheet.getRange(2, column_('demo_at'), sheet.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd hh:mm');
   apexQueue_(workbook, REPLY_TAB, STUDENT_REPLY_HEADERS);
   apexQueue_(workbook, FOLLOW_UP_TAB, FOLLOW_UP_HEADERS);
+  apexStoryTab_(workbook);
 
   const settings = PropertiesService.getScriptProperties();
   const defaults = {
@@ -59,8 +78,67 @@ function setUpApex() {
   ScriptApp.getProjectTriggers().filter(trigger => trigger.getHandlerFunction() === 'apexAutomation')
     .forEach(trigger => ScriptApp.deleteTrigger(trigger));
   ScriptApp.newTrigger('apexAutomation').timeBased().everyMinutes(5).create();
-  console.log('Setup finished. Alerts go to ' + settings.getProperty('ALERT_EMAIL') +
-    '. Copy both tokens from Project Settings > Script properties to Render.');
+  const site = apexInstitute_(workbook);
+  console.log('Setup finished. Alerts go to ' + (site.admin_email || settings.getProperty('ALERT_EMAIL')) + '.');
+  if (site.missing.length) {
+    console.log('Next: fill these in the ' + STORY_TAB + ' tab: ' + site.missing.join(', ') + '. Student emails wait until then.');
+  }
+  if (typeof Calendar === 'undefined') {
+    console.log('Demo bookings are still off. To turn them on, click + next to Services, choose Google Calendar API and click Add.');
+  }
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Institute').addItem('Set up or update', 'setUpInstitute').addToUi();
+}
+
+/** Create the story tab, or add lines that are missing. Answers already given are never changed. */
+function apexStoryTab_(workbook) {
+  const sheet = workbook.getSheetByName(STORY_TAB) || workbook.insertSheet(STORY_TAB);
+  if (!sheet.getLastRow()) sheet.appendRow(STORY_HEADERS);
+  const known = apexAdminRows_(sheet, 4).map(row => row[3]);
+  for (const [key, sentence, example] of STORY) {
+    if (!known.includes(key)) sheet.appendRow([sentence, '', apexAdminLiteral_(example), key]);
+  }
+  sheet.setFrozenRows(1);
+  // Plain text, so phone numbers keep their zeros and plus signs.
+  sheet.getRange(2, 2, sheet.getMaxRows() - 1, 1).setNumberFormat('@');
+}
+
+function apexInstitute_(workbook) {
+  const answers = Object.fromEntries(apexAdminRows_(workbook.getSheetByName(STORY_TAB), 4).map(row => [row[3], row[1].trim()]));
+  const site = Object.fromEntries(STORY.map(([key]) => [key, answers[key] || '']));
+  const list = text => text.split(/[\n;]/.test(text) ? /[\n;]/ : ',').map(item => item.trim()).filter(Boolean);
+  const link = text => /^https:\/\/[^\s"'<>]+$/.test(text) ? text : '';
+  const digits = text => text.replace(/\D/g, '').replace(/^0+/, '').replace(/^(\d{10})$/, '91$1');
+  // Each line may hold several parts, such as: name | what they learn | duration | fee
+  const parts = (text, ...keys) => (text.includes('|') ? text.split('\n') : list(text)).map(line => line.split('|'))
+    .filter(cells => cells[0].trim())
+    .map(cells => Object.fromEntries(keys.map((key, index) => [key, (cells[index] || '').trim()])));
+  site.course_details = parts(site.courses, 'name', 'about', 'duration', 'fee').slice(0, 60);
+  site.courses = [...new Set(site.course_details.map(course => course.name.slice(0, 150)))];
+  site.teachers = parts(site.teachers, 'name', 'about');
+  site.reviews = site.reviews.split('\n').filter(line => line.trim()).flatMap(line => parts(line + '|', 'text', 'name'));
+  site.photos = site.photos.split('\n').map(text => link(text.trim())).filter(Boolean);
+  site.counsellors = list(site.counsellors).map(text => {
+    const email = (text.match(/[^\s<>()]+@[^\s<>()]+/) || [''])[0];
+    return {name: text.replace(email, '').replace(/[<>()]/g, '').trim() || email, email: validStudentReplyEmail_(email) ? email : ''};
+  });
+  for (const key of ['logo', 'brochure', 'fee_link', 'admission_form']) site[key] = link(site[key]);
+  for (const key of ['admin_email', 'demo_student_email']) if (!validStudentReplyEmail_(site[key])) site[key] = '';
+  site.whatsapp = digits(site.whatsapp || site.phone);
+  site.demo_minutes = Math.min(480, Math.max(10, Number(site.demo_minutes) || 60));
+  site.missing = STORY_REQUIRED.filter(key => !site[key].length);
+  return site;
+}
+
+/** The part of the story that the public website shows. Emails and links for staff stay private. */
+function apexPublicProfile_(workbook) {
+  const site = apexInstitute_(workbook);
+  if (site.missing.length) return {ok: false, error: 'Fill these in the ' + STORY_TAB + ' tab: ' + site.missing.join(', ')};
+  const open = ['name', 'headline', 'about', 'courses', 'course_details', 'phone', 'whatsapp', 'address', 'hours', 'teachers',
+    'photos', 'reviews', 'refund', 'logo'];
+  return {ok: true, profile: Object.fromEntries(open.map(key => [key, site[key]]))};
 }
 
 function apexToken_() {
@@ -102,14 +180,18 @@ function apexAutomation() {
   const errors = [];
   try {
     const settings = PropertiesService.getScriptProperties();
+    const workbook = SpreadsheetApp.openById(settings.getProperty('SPREADSHEET_ID'));
+    const site = apexInstitute_(workbook);
     const job = {
-      workbook: SpreadsheetApp.openById(settings.getProperty('SPREADSHEET_ID')),
-      owner: settings.getProperty('ALERT_EMAIL'),
+      workbook,
+      site,
+      owner: site.admin_email || settings.getProperty('ALERT_EMAIL'),
       now: new Date(),
       errors
     };
     // Each step reads the sheet again, so it sees what the earlier steps changed.
-    for (const step of [apexNewLeads_, apexReplies_, apexDemos_, apexReminders_, apexFollowUps_, apexColdLeads_]) {
+    const studentSteps = [apexReplies_, apexDemos_, apexReminders_, apexAfterDemo_, apexFollowUps_];
+    for (const step of [apexNewLeads_, ...(site.missing.length ? [] : studentSteps), apexColdLeads_]) {
       try {
         step(job, apexLeads_(job.workbook));
       } catch (error) {
@@ -125,6 +207,8 @@ function apexAutomation() {
 
 function apexNewLeads_(job, leads) {
   const fresh = [];
+  const {counsellors} = job.site;
+  let turn = [...leads.values()].filter(lead => lead.assigned_to).length;
   for (const lead of leads.values()) {
     if (lead.owner_alert) continue;
     if (!(lead.received_at instanceof Date) || job.now - lead.received_at > 2 * DAY_MS) {
@@ -139,22 +223,35 @@ function apexNewLeads_(job, leads) {
       changes.demo_status = 'Requested';
       changes.demo_at = Utilities.parseDate(slot[1], APEX.timezone, 'yyyy-MM-dd HH:mm');
     }
+    if (!lead.assigned_to && counsellors.length) {
+      lead.assigned_to = changes.assigned_to = counsellors[turn++ % counsellors.length].name;
+    }
     if (Object.keys(changes).length) apexSet_(job.workbook, lead.request_id, changes);
     fresh.push(lead);
   }
   if (!fresh.length) return;
-  apexSend_(job, job.owner, fresh.length === 1 ? 'New enquiry: ' + fresh[0].course : fresh.length + ' new enquiries',
-    fresh.map(lead => [
-      lead.student_name,
-      'Course: ' + lead.course,
-      'Phone: ' + lead.mobile,
-      /^\d{10}$/.test(lead.mobile) ? 'WhatsApp: https://wa.me/91' + lead.mobile : '',
-      lead.question
-    ].filter(Boolean).join('\n')).join('\n\n---\n\n') +
+  const describe = list => list.map(lead => [
+    lead.student_name,
+    'Course: ' + lead.course,
+    'Phone: ' + lead.mobile,
+    /^\d{10}$/.test(lead.mobile) ? 'WhatsApp: https://wa.me/91' + lead.mobile : '',
+    lead.assigned_to ? 'Counsellor: ' + lead.assigned_to : '',
+    lead.question
+  ].filter(Boolean).join('\n')).join('\n\n---\n\n');
+  const subject = list => list.length === 1 ? 'New enquiry: ' + list[0].course : list.length + ' new enquiries';
+  apexSend_(job, job.owner, subject(fresh), describe(fresh) +
     '\n\nOpen the sheet: ' + job.workbook.getUrl() +
-    '\nTo book a requested demo, check demo_at and change demo_status to Confirmed.');
+    '\nTo book a requested demo, check demo_at and change demo_status to Confirmed.' +
+    (job.site.demo_student_email ? '\n\nSALES DEMO MODE: student emails go to ' + job.site.demo_student_email + ', not to students.' : '') +
+    (job.site.missing.length ? '\n\nStudent emails are waiting. Fill in the ' + STORY_TAB + ' tab: ' + job.site.missing.join(', ') + '.' : ''));
   // Marked after sending: a repeated alert is better than a missed lead.
   for (const lead of fresh) apexSet_(job.workbook, lead.request_id, {owner_alert: 'Sent ' + apexTime_(job.now)});
+  for (const {name, email} of counsellors) {
+    const mine = fresh.filter(lead => lead.assigned_to === name);
+    if (mine.length && email && email !== job.owner) {
+      apexSend_(job, email, subject(mine), 'Please contact:\n\n' + describe(mine));
+    }
+  }
 }
 
 function apexReplies_(job, leads) {
@@ -173,12 +270,12 @@ function apexReplies_(job, leads) {
     if (!apexCanEmail_()) return;
     mark('Sending');
     try {
-      apexSend_(job, email, 'We received your enquiry | ' + APEX.name, [
+      apexSend_(job, apexStudent_(job, email), 'We received your enquiry | ' + job.site.name, [
         apexGreeting_(name),
-        'Thank you for your enquiry' + apexAbout_(course) + '. A counsellor will contact you about batches, fees and the next steps.',
-        'Course brochure: ' + APEX.brochure,
-        apexSignature_()
-      ].join('\n\n'));
+        'Thank you for your enquiry' + apexAbout_(course) + '. ' + (leads.get(id).assigned_to || 'A counsellor') + ' will contact you about batches, fees and the next steps.',
+        job.site.brochure ? 'Course brochure: ' + job.site.brochure : '',
+        apexSignature_(job)
+      ].filter(Boolean).join('\n\n'));
       mark('Sent');
       recent.add(email.toLowerCase());
     } catch (error) {
@@ -191,6 +288,12 @@ function apexReplies_(job, leads) {
 function apexDemos_(job, leads) {
   const contacts = apexContacts_(job.workbook);
   for (const lead of leads.values()) {
+    if (typeof Calendar === 'undefined') {
+      if (lead.demo_status === 'Confirmed' && !lead.calendar_status) {
+        apexSet_(job.workbook, lead.request_id, {calendar_status: 'Add the Google Calendar API service first'});
+      }
+      continue;
+    }
     const report = message => {
       if (lead.calendar_status !== message) apexSet_(job.workbook, lead.request_id, {calendar_status: message});
     };
@@ -217,7 +320,7 @@ function apexDemos_(job, leads) {
         if (!lead.calendar_status.startsWith('Booked')) report('demo_at is in the past');
         continue;
       }
-      const event = apexSaveEvent_(lead, email);
+      const event = apexSaveEvent_(job, lead, email && apexStudent_(job, email));
       apexSet_(job.workbook, lead.request_id, {
         calendar_status: booked, meet_link: event.hangoutLink || '', calendar_event: event.id, demo_reminder: ''
       });
@@ -228,7 +331,7 @@ function apexDemos_(job, leads) {
   }
 }
 
-function apexSaveEvent_(lead, email) {
+function apexSaveEvent_(job, lead, email) {
   const online = apexDetail_(lead, 'Preferred learning mode').startsWith('Online');
   // The same enquiry always gets the same event ID, so a repeated run cannot book it twice.
   // Google allows only the letters a to v and digits here.
@@ -237,11 +340,11 @@ function apexSaveEvent_(lead, email) {
   const event = {
     id,
     status: 'confirmed',
-    summary: 'Free demo class: ' + lead.course + ' | ' + APEX.name,
-    description: 'Student: ' + lead.student_name + '\nCourse: ' + lead.course + '\nQuestions? Call ' + APEX.phone,
-    location: online ? 'Google Meet' : APEX.address,
+    summary: 'Free demo class: ' + lead.course + ' | ' + job.site.name,
+    description: 'Student: ' + lead.student_name + '\nCourse: ' + lead.course + '\nQuestions? Call ' + job.site.phone,
+    location: online ? 'Google Meet' : job.site.address,
     start: {dateTime: lead.demo_at.toISOString(), timeZone: APEX.timezone},
-    end: {dateTime: new Date(lead.demo_at.getTime() + APEX.demoMinutes * 60000).toISOString(), timeZone: APEX.timezone},
+    end: {dateTime: new Date(lead.demo_at.getTime() + job.site.demo_minutes * 60000).toISOString(), timeZone: APEX.timezone},
     attendees: email ? [{email}] : [],
     guestsCanSeeOtherGuests: false,
     reminders: {useDefault: false, overrides: [{method: 'email', minutes: 1440}, {method: 'popup', minutes: 30}]}
@@ -273,14 +376,14 @@ function apexReminders_(job, leads) {
     if (!apexCanEmail_()) return;
     apexSet_(job.workbook, lead.request_id, {demo_reminder: 'Sent ' + apexTime_(job.now)});
     try {
-      apexSend_(job, email, 'Reminder: your free demo class | ' + APEX.name, [
+      apexSend_(job, apexStudent_(job, email), 'Reminder: your free demo class | ' + job.site.name, [
         apexGreeting_(lead.student_name),
         'Your free demo class' + apexAbout_(lead.course) + ' is on ' +
           Utilities.formatDate(lead.demo_at, APEX.timezone, "EEEE, d MMMM 'at' h:mm a") + ' IST.',
-        lead.meet_link ? 'Join on Google Meet: ' + lead.meet_link : 'Address: ' + APEX.address,
+        lead.meet_link ? 'Join on Google Meet: ' + lead.meet_link : job.site.address ? 'Address: ' + job.site.address : '',
         'Need another time? Reply to this email or call us.',
-        apexSignature_()
-      ].join('\n\n'));
+        apexSignature_(job)
+      ].filter(Boolean).join('\n\n'));
     } catch (error) {
       apexSet_(job.workbook, lead.request_id, {demo_reminder: ''});
       job.errors.push('Demo reminder for ' + lead.request_id + ': ' + error.message);
@@ -288,9 +391,46 @@ function apexReminders_(job, leads) {
   }
 }
 
+/** Attended: send the fee link and admission form. Missed: offer another slot on days 1 and 3. */
+function apexAfterDemo_(job, leads) {
+  const contacts = apexContacts_(job.workbook);
+  for (const lead of leads.values()) {
+    const email = contacts.get(lead.request_id);
+    if (!email || !['Attended', 'Missed'].includes(lead.demo_status) ||
+        ['Closed', 'Cold', 'Opted Out', 'Enrolled'].includes(lead.follow_up_status)) continue;
+    let mark, subject, message;
+    if (lead.demo_status === 'Attended') {
+      const {fee_link: fee, admission_form: form} = job.site;
+      if (lead.after_demo.startsWith('Fee details') || (!fee && !form)) continue;
+      mark = 'Fee details sent ' + apexTime_(job.now);
+      subject = 'Next steps for your admission';
+      message = ['Thank you for attending the demo class' + apexAbout_(lead.course) + '. If you would like to join, here are the next steps.',
+        form && 'Admission form: ' + form,
+        fee && 'Fee payment: ' + fee + '\nPlease confirm the fee with your counsellor before you pay.'].filter(Boolean).join('\n\n');
+    } else {
+      if (!(lead.demo_at instanceof Date) || !apexDaytime_(job)) continue;
+      const age = (job.now - lead.demo_at) / DAY_MS;
+      const due = APEX.missedDemoDays.filter(day => day <= age).pop();
+      const sent = Number((lead.after_demo.match(/^Missed: day (\d+)/) || [])[1] || 0);
+      if (!due || due <= sent || age > due + 3) continue;
+      mark = 'Missed: day ' + due + ' sent';
+      subject = 'Shall we find another time?';
+      message = 'We missed you at the demo class' + apexAbout_(lead.course) + '. Reply with a day and time that suits you, and we will book a new slot.';
+    }
+    if (!apexCanEmail_()) return;
+    apexSet_(job.workbook, lead.request_id, {after_demo: mark});
+    try {
+      apexSend_(job, apexStudent_(job, email), subject + ' | ' + job.site.name,
+        [apexGreeting_(lead.student_name), message, apexSignature_(job)].join('\n\n'));
+    } catch (error) {
+      apexSet_(job.workbook, lead.request_id, {after_demo: lead.after_demo});
+      job.errors.push('After-demo email for ' + lead.request_id + ': ' + error.message);
+    }
+  }
+}
+
 function apexFollowUps_(job, leads) {
-  const hour = Number(Utilities.formatDate(job.now, APEX.timezone, 'H'));
-  const daytime = hour >= APEX.emailHours[0] && hour < APEX.emailHours[1];
+  const daytime = apexDaytime_(job);
   const sheet = job.workbook.getSheetByName(FOLLOW_UP_TAB);
   const lastDay = APEX.followUpDays[APEX.followUpDays.length - 1];
   const messages = {
@@ -318,10 +458,10 @@ function apexFollowUps_(job, leads) {
     if (!apexCanEmail_()) return;
     apexSetQueue_(sheet, id, 5, [due === lastDay ? 'Finished' : 'Active', due]);
     try {
-      apexSend_(job, email, 'Your course enquiry | ' + APEX.name, [
+      apexSend_(job, apexStudent_(job, email), 'Your course enquiry | ' + job.site.name, [
         apexGreeting_(name),
         'You asked us' + apexAbout_(course) + '. ' + messages[due],
-        apexSignature_(),
+        apexSignature_(job),
         'You are receiving this because you ticked "Email me follow-ups" on our form. Reply STOP and we will not send any more.'
       ].join('\n\n'));
     } catch (error) {
@@ -405,12 +545,22 @@ function apexDetail_(lead, label) {
   return line ? line.slice(label.length + 2).trim() : '';
 }
 
+function apexDaytime_(job) {
+  const hour = Number(Utilities.formatDate(job.now, APEX.timezone, 'H'));
+  return hour >= APEX.emailHours[0] && hour < APEX.emailHours[1];
+}
+
+/** During a sales demo every student email goes to the seller's test address. */
+function apexStudent_(job, email) {
+  return job.site.demo_student_email || email;
+}
+
 function apexCanEmail_() {
   return MailApp.getRemainingDailyQuota() > APEX.reservedEmails;
 }
 
 function apexSend_(job, to, subject, body) {
-  MailApp.sendEmail({to, subject, body, name: APEX.name, replyTo: job.owner});
+  MailApp.sendEmail({to, subject, body, name: job.site.name || 'Course enquiries', replyTo: job.owner});
 }
 
 function apexGreeting_(name) {
@@ -422,8 +572,8 @@ function apexAbout_(course) {
   return course && course !== 'Help me choose a course' ? ' about ' + course : ' about our courses';
 }
 
-function apexSignature_() {
-  return APEX.name + '\nPhone: ' + APEX.phone + '\nWhatsApp: ' + APEX.whatsapp;
+function apexSignature_(job) {
+  return job.site.name + '\nPhone: ' + job.site.phone + '\nWhatsApp: https://wa.me/' + job.site.whatsapp;
 }
 
 function apexTime_(date) {

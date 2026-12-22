@@ -3,6 +3,7 @@
 import base64
 from datetime import datetime, timedelta
 from http.client import HTTPConnection
+import io
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from unittest.mock import patch
 
 import apex_admin
 import enquiry_server as app
+import institute
 
 VALID = {
     "student_name": "Test Student", "mobile": "9876543210", "course": "Spoken English",
@@ -39,7 +41,7 @@ class FakeSheet:
         return b'{"ok": true}'
 
 
-class ServerTest(unittest.TestCase):
+class ServerCase(unittest.TestCase):
     def setUp(self):
         self.sheet = FakeSheet()
         self.enterContext(patch.object(app, "urlopen", self.sheet))
@@ -53,6 +55,7 @@ class ServerTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         self.port = server.server_port
+        return server
 
     def request(self, method, path, body=None, headers=None):
         connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
@@ -66,6 +69,8 @@ class ServerTest(unittest.TestCase):
     def submit(self, headers=None, **changes):
         return self.request("POST", "/enquiries", json.dumps({**VALID, **changes}), headers)[0]
 
+
+class ServerTest(ServerCase):
     def test_valid_enquiry_is_saved(self):
         self.assertEqual(self.submit(), 200)
         self.assertEqual(self.sheet.saved[0]["mobile"], "9876543210")
@@ -75,10 +80,8 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.request("GET", path)[0], 200, path)
         self.assertEqual(self.request("GET", "/enquiry_server.py")[0], 404)
 
-    def test_brochure_linked_in_emails_is_served(self):
-        script = app.FORM.with_name("Automation.gs").read_text(encoding="utf-8")
-        path = re.search(r"brochure: 'https://[^/]+(/[^']+)'", script)[1]
-        status, content = self.request("GET", path)
+    def test_brochure_is_served(self):
+        status, content = self.request("GET", "/apex-skill-academy-course-brochure.pdf")
         self.assertEqual((status, content[:5]), (200, b"%PDF-"))
 
     def test_head_sends_headers_only(self):
@@ -87,14 +90,16 @@ class ServerTest(unittest.TestCase):
     def test_deeply_nested_json_is_rejected(self):
         self.assertEqual(self.request("POST", "/enquiries", "[" * 11000)[0], 400)
 
+    def test_question_without_a_learning_mode_is_saved(self):
+        self.assertEqual(self.submit(learning_mode="Not decided yet"), 200)
+
     def test_unknown_course_is_rejected(self):
         self.assertEqual(self.submit(course="Not a real course"), 400)
         self.assertEqual(self.sheet.saved, [])
 
     def test_every_course_on_the_page_is_accepted(self):
         html = app.FORM.read_text(encoding="utf-8")
-        select = re.search(r'<select id="course".*?</select>', html, re.S)[0]
-        basic = re.findall(r"<option>(.*?)</option>", select)
+        basic = institute.BUILTIN["courses"]
         groups = re.search(r"const courseGroups = \[(.*?)\n\];", html, re.S)[1]
         guidance = re.search(r"const guidanceOption = '(.*?)'", html)[1]
         self.assertEqual({*basic, *re.findall(r"'(.*?)'", groups), guidance}, app.COURSES)
@@ -129,7 +134,81 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(statuses[-1], 429)
 
 
-class AdminTest(ServerTest):
+class SheetInstituteTest(ServerCase):
+    """One website for any institute, described in its Google Sheet."""
+
+    PROFILE = {
+        "name": "Sharma <Classes>", "headline": "Speak {{name}} well", "about": "Small batches.",
+        "courses": ["Tally & GST", "Spoken English"], "phone": "98765 43210", "whatsapp": "919876543210",
+        "address": "Main Road, Ranchi", "logo": "javascript:alert(1)",
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.answer = {"ok": True, "profile": self.PROFILE}
+        self.enterContext(patch.object(institute, "urlopen", self.sheet_answer))
+        self.server = self.start(from_sheet=True)
+
+    def sheet_answer(self, request, timeout):
+        self.assertEqual(json.loads(request.data), {"action": "site_profile", "token": "secret"})
+        return io.BytesIO(json.dumps(self.answer).encode())
+
+    def page(self):
+        status, content = self.request("GET", "/")
+        return status, content.decode()
+
+    def test_page_shows_only_this_institute(self):
+        self.server.institute.load()
+        status, page = self.page()
+        self.assertEqual(status, 200)
+        for text in ("Sharma &lt;Classes&gt;", "Speak {{name}} well", "<option>Tally &amp; GST</option>",
+                     "wa.me/919876543210", "Main%20Road%2C%20Ranchi"):
+            self.assertIn(text, page)
+        for text in ("Apex", "apex", "Hazaribagh", "2,999", "8002471685", "@gmail.com", "javascript:", 'id="trainee-profile"'):
+            self.assertNotIn(text, page)
+
+    def test_optional_details_appear_only_when_given(self):
+        self.server.institute.load()
+        page = self.page()[1]
+        for text in ("Who teaches you", "What students say", "Inside our classes", "refund terms?</summary>", "<dt>Fee"):
+            self.assertNotIn(text, page)
+        self.answer["profile"] = {
+            **self.PROFILE, "hours": "9 to 5", "refund": "Before class two", "photos": ["https://x.invalid/a.jpg", "http://bad"],
+            "teachers": [{"name": "Neha <b>", "about": "8 years"}], "reviews": [{"text": "Clear", "name": "Ravi"}, "junk"],
+            "course_details": [{"name": "Tally & GST", "about": "Accounts", "duration": "2 months", "fee": "₹2,000"}],
+        }
+        self.server.institute.load()
+        page = self.page()[1]
+        for text in ("Neha &lt;b&gt;", "8 years", "Clear", "Ravi", "9 to 5", "Before class two", "2 months", "₹2,000",
+                     'src="https://x.invalid/a.jpg"'):
+            self.assertIn(text, page)
+        self.assertNotIn("http://bad", page)
+
+    def test_only_this_institutes_courses_are_accepted(self):
+        self.server.institute.load()
+        self.assertEqual(self.submit(course="Tally & GST"), 200)
+        self.assertEqual(self.submit(course="Help me choose a course"), 200)
+        self.assertEqual(self.submit(course="Computer Basics"), 400)
+
+    def test_never_shows_another_institute_while_waiting(self):
+        self.answer = {"ok": False, "error": "Fill these in"}
+        with self.assertRaises(institute.ProfileError):
+            self.server.institute.load()
+        with patch.object(institute.Institute.current, "__defaults__", (0,)):
+            status, page = self.page()
+            self.assertEqual(status, 503)
+            self.assertNotIn("Apex", page)
+            self.assertEqual(self.submit(), 503)
+
+    def test_failed_refresh_keeps_the_last_details(self):
+        self.server.institute.load()
+        self.answer = {"ok": False}
+        with self.assertRaises(institute.ProfileError):
+            self.server.institute.load()
+        self.assertEqual(self.page()[0], 200)
+
+
+class AdminTest(ServerCase):
     PASSWORD = "p" * 24
     SETTINGS = {
         "phone": "+91 80024 71685", "upi": "apex@upi", "qr": "", "payments_enabled": True,
