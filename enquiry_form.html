@@ -98,10 +98,10 @@ button:disabled { opacity: .65; cursor: wait; }
 .course-card dd { margin: 0; }
 .course-card button { margin-top: auto; border-color: color-mix(in srgb,var(--tint) 55%,transparent); }
 .course-card.unsure { background: none; border-style: dashed; border-top-width: 1px; border-radius: 1.15rem; }
+@media (min-width: 58.01rem) { .course-card.unsure:nth-child(3n + 1) { grid-column: 1 / -1; } }
 .category-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin: 1rem 0 1.25rem; }
 .category-tabs button { font-weight: 500; background: transparent; border-color: var(--line); box-shadow: none; }
 .category-tabs button[aria-pressed="true"] { background: #59697b; border-color: #ffffff60; }
-#show-all-field { width: fit-content; margin-bottom: 1rem; }
 
 .people { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 1.25rem 2rem; margin: 1.25rem 0 0; }
 .person { border-left: 3px solid var(--green); padding-left: 1rem; }
@@ -206,7 +206,8 @@ footer p { font-size: .95rem; }
 <section class="section" id="courses" aria-labelledby="courses-title">
   <h2 id="courses-title">Courses</h2>
   <p>Learn online on Google Meet or in our classroom. Choose a course to book its free demo.</p>
-  <div class="course-grid">
+  <!--SHOWCASE--><div class="category-tabs" id="category-tabs" role="group" aria-label="Show courses for" data-flagship-classroom="Yashwant Nagar, Hazaribagh" data-flagship-duration="4 weeks" data-flagship-schedule="Saturday and Sunday, 11:00 AM–12:30 PM IST" data-flagship-fee="₹2,999 total, including practice exercises"></div><!--/SHOWCASE-->
+  <div class="course-grid" id="course-cards">
     {{course_cards}}
     <article class="course-card unsure">
       <h3>Not sure which course fits?</h3>
@@ -216,25 +217,7 @@ footer p { font-size: .95rem; }
   </div>
 </section>
 {{people}}
-<!--SHOWCASE--><section class="section demo-section" data-flagship-classroom="Yashwant Nagar, Hazaribagh" data-flagship-duration="4 weeks" data-flagship-schedule="Saturday and Sunday, 11:00 AM–12:30 PM IST" data-flagship-fee="₹2,999 total, including practice exercises" id="course-catalog" aria-labelledby="catalog-title" hidden>
-  <h2 id="catalog-title" tabindex="-1">Who are you learning as?</h2>
-  <div class="category-tabs" id="category-tabs" role="group" aria-labelledby="catalog-title"></div>
-  <div id="learner-field" hidden>
-    <label class="sr-only" for="learner-category">Who are you learning as?</label>
-    <select class="sr-only" tabindex="-1" id="learner-category" name="learner_category" form="enquiry-form" disabled>
-        <option value="">Select your learner category</option>
-        <option>Middle school student (Classes 6–8)</option>
-        <option>High school student (Classes 9–12)</option>
-        <option>College student or recent graduate</option>
-        <option>Working professional</option>
-        <option>Business owner or freelancer</option>
-        <option>Not sure yet</option>
-      </select>
-    <label class="choice" id="show-all-field" hidden><input type="checkbox" id="show-all-courses">Show all courses</label>
-  </div>
-  <div class="course-grid" id="course-cards" aria-live="polite"></div>
-</section>
-<section class="section demo-section" id="trainee-profile" aria-labelledby="trainee-title" hidden>
+<!--SHOWCASE--><section class="section demo-section" id="trainee-profile" aria-labelledby="trainee-title" hidden>
   <h2 id="trainee-title">Meet our trainees</h2>
   <div class="people">
     <div class="trainee-profile">
@@ -349,30 +332,12 @@ const demoTools = document.querySelector('#demo-tools');
 const sampleButton = document.querySelector('#use-sample');
 
 const courseSelect = document.querySelector('#course');
-const existingCourses = Array.from(courseSelect.options).slice(1).map(option => option.value);
-const guidanceOption = 'Help me choose a course';
-let updateCourses = () => {};
+let learnerCategory = '';
 
-// Only the built-in site has this course showcase. It opens at #demo.
+// Only the built-in site has this larger course catalogue. The cards already on the page become one of its tabs.
 function startShowcase() {
-const learnerField = document.querySelector('#learner-field');
-const learner = document.querySelector('#learner-category');
-const categoryNames = ['Middle School', 'High School', 'College / Graduate', 'Working Professional', 'Business Owner', 'Not sure yet'];
-const categoryButtons = categoryNames.map((name, index) => {
-  const control = document.createElement('button');
-  control.type = 'button';
-  control.textContent = name;
-  control.setAttribute('aria-pressed', 'false');
-  control.addEventListener('click', () => {
-    learner.selectedIndex = index + 1;
-    learner.dispatchEvent(new Event('change'));
-  });
-  return control;
-});
-document.querySelector('#category-tabs').append(...categoryButtons);
-const catalogTitle = document.querySelector('#catalog-title');
-const showAllField = document.querySelector('#show-all-field');
-const showAll = document.querySelector('#show-all-courses');
+const learners = ['Middle school student (Classes 6–8)', 'High school student (Classes 9–12)',
+  'College student or recent graduate', 'Working professional', 'Business owner or freelancer'];
 const courseGroups = [
   ['Computer Applications & Digital Basics', 'Creative Coding with Scratch', 'AI for School Projects', 'Digital Safety for Students'],
   ['AI for Study & School Projects', 'Python for Beginners', 'Prompt Engineering Fundamentals', 'Excel & Google Sheets Essentials', 'Website Building with AI & No-Code'],
@@ -380,110 +345,87 @@ const courseGroups = [
   ['AI Tools for Office Productivity', 'Excel, Power Query & Reporting Automation', 'AI Automation for Office Teams', 'AI Chatbots & Knowledge Assistants', 'AI Content Creation & Digital Marketing'],
   ['No-Code Automation for Small Business', 'AI for Marketing & Content', 'Website & Lead Capture Setup', 'Customer Support Chatbots', 'Business Dashboards with Google Sheets']
 ];
-const fullCatalog = [...new Set(courseGroups.flat())];
-const courseCards = document.querySelector('#course-cards');
-const demoSections = ['#course-catalog', '#course-information', '#trainee-profile']
-  .map(selector => document.querySelector(selector));
+const fullCatalog = courseGroups.flat();
 const courseExercises = [["Format a document","Build a spreadsheet","Organise files in a shared folder"],["Build a Scratch animation","Use loops and conditions","Make a short interactive game"],["Turn a topic into research questions","Check AI answers against sources","Present your findings"],["Spot suspicious links","Create safer passwords","Recognise misleading AI content"],["Make a revision quiz","Check sources","Prepare an original presentation"],["Write a script with variables","Use loops and functions","Build a short quiz"],["Write a prompt with context","Compare two outputs","Check claims against evidence"],["Write spreadsheet formulas","Build a chart","Summarise a table"],["Design a landing page","Add an enquiry form","Test it on a phone"],["Capture leads with a form","Connect Sheets and email","Stop reminders after booking"],["Build a prompt library","Draft a short report","Check AI output before sharing"],["Clean a dataset","Query it with SQL","Build a Power BI dashboard"],["Build a simple app interface","Connect an AI feature","Deploy and test the app"],["Read a spreadsheet with Python","Clean data","Generate a report"],["Build a portfolio page","Tailor a CV","Practise a mock interview"],["Summarise meeting notes","Draft work emails","Verify outputs before sharing"],["Import data with Power Query","Clean recurring reports","Refresh a dashboard"],["Map a team process","Automate an approval","Log and test the results"],["Prepare a source library","Test an FAQ assistant","Route unanswered questions"],["Plan a content calendar","Draft campaign assets","Review copy for accuracy"],["Capture enquiries","Set up staff alerts","Track follow-ups"],["Define a target audience","Draft a campaign","Measure responses"],["Build a landing page","Connect a lead form","Test enquiry delivery"],["Write customer FAQs","Design a handoff","Test sample conversations"],["Organise business data","Build a KPI dashboard","Share a weekly report"]];
 const intermediateCourses = new Set([11,12,13,16,17,18,24]);
-const featuredCourses = [courseGroups[0][0], courseGroups[2][0], courseGroups[3][0]];
+const tabs = document.querySelector('#category-tabs');
+const grid = document.querySelector('#course-cards');
+const unsureCard = grid.querySelector('.unsure');
+const basicCards = Array.from(grid.querySelectorAll('.course-card:not(.unsure)'));
 
-function renderCourseCards(choices) {
-  const cards = (choices.length ? choices : featuredCourses).map(title => {
-    const index = fullCatalog.indexOf(title);
-    const group = courseGroups.findIndex(courses => courses.includes(title));
-    const card = document.createElement('article');
-    card.className = 'course-card';
-    const heading = document.createElement('h3');
-    heading.textContent = title;
-    const audience = document.createElement('p');
-    audience.textContent = learner.options[group + 1].text + ' · ' +
-      (intermediateCourses.has(index) ? 'Intermediate' : 'Beginner');
-    const practice = document.createElement('ul');
-    for (const exercise of courseExercises[index]) {
-      const item = document.createElement('li');
-      item.textContent = exercise;
-      practice.append(item);
-    }
-    const availability = document.createElement('p');
-    if (title === courseGroups[2][0]) {
-      const plan = document.querySelector('#course-catalog').dataset;
-      availability.textContent = 'Provisional demo listing: ' + plan.flagshipDuration + ' · ' +
-        plan.flagshipSchedule + ' · ' + plan.flagshipFee +
-        ' · Classroom: ' + plan.flagshipClassroom + '. Ask your counsellor to confirm the next batch and fee.';
-    } else {
-      availability.textContent = 'Ask about duration and availability online or in the classroom.';
-    }
-    const action = document.createElement('button');
-    action.type = 'button';
-    action.textContent = 'Book free demo';
-    action.setAttribute('aria-label', 'Book a free demo of ' + title);
-    action.addEventListener('click', () => {
-      if (learner.selectedIndex < 1) {
-        learner.selectedIndex = group + 1;
-        updateCourses();
-      }
-      courseSelect.value = title;
-      openForm('demo');
-    });
-    const details = document.createElement('details');
-    const detailsTitle = document.createElement('summary');
-    detailsTitle.textContent = 'Batch and learning details';
-    details.append(detailsTitle, audience, availability);
-    card.append(heading, practice, details, action);
-    return card;
+function courseCard(title) {
+  const index = fullCatalog.indexOf(title);
+  const group = courseGroups.findIndex(courses => courses.includes(title));
+  const element = (tag, text) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+  const card = document.createElement('article');
+  card.className = 'course-card';
+  const practice = document.createElement('ul');
+  practice.append(...courseExercises[index].map(exercise => element('li', exercise)));
+  const plan = tabs.dataset;
+  const details = document.createElement('details');
+  details.append(element('summary', 'Batch and level'),
+    element('p', learners[group] + ', ' + (intermediateCourses.has(index) ? 'intermediate' : 'beginner') + ' level.'),
+    element('p', title === 'AI Automation & Workflow Builder'
+      ? 'Planned batch: ' + plan.flagshipDuration + ', ' + plan.flagshipSchedule + ', ' + plan.flagshipFee +
+        '. Classroom: ' + plan.flagshipClassroom + '. Ask us to confirm the next batch and fee.'
+      : 'Ask us about duration, fees and the next batch.'));
+  const action = element('button', 'Book free demo');
+  action.type = 'button';
+  action.setAttribute('aria-label', 'Book a free demo of ' + title);
+  action.addEventListener('click', () => openForm('demo', title));
+  card.append(element('h3', title), practice, details, action);
+  return card;
+}
+
+const choices = [
+  ['Middle School', courseGroups[0]], ['High School', courseGroups[1]], ['College / Graduate', courseGroups[2]],
+  ['Working Professional', courseGroups[3]], ['Business Owner', courseGroups[4]],
+  ['English & Basic Skills', []], ['All courses', fullCatalog]
+];
+const controls = choices.map(([name], index) => {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.textContent = name;
+  control.addEventListener('click', () => {
+    learnerCategory = learners[index] || '';
+    showCourses(index);
   });
-  courseCards.replaceChildren(...cards);
-}
-
-
-updateCourses = () => {
-  const inDemo = !learner.disabled;
-  const selectedCategory = learner.selectedIndex - 1;
-  const previous = courseSelect.value;
-  showAllField.hidden = !inDemo || selectedCategory < 0 || selectedCategory >= courseGroups.length;
-  const choices = !inDemo ? existingCourses : selectedCategory < 0 ? [] :
-    showAll.checked || selectedCategory >= courseGroups.length ? fullCatalog : courseGroups[selectedCategory];
-  courseSelect.replaceChildren(new Option(inDemo && selectedCategory < 0 ? 'Choose your learner category first' : 'Select a course', ''));
-  for (const title of choices) courseSelect.add(new Option(title));
-  if (inDemo && selectedCategory >= 0) courseSelect.add(new Option(guidanceOption));
-  courseSelect.value = choices.includes(previous) || (inDemo && selectedCategory >= 0 && previous === guidanceOption)
-    ? previous : '';
-  courseSelect.disabled = inDemo && selectedCategory < 0;
-  categoryButtons.forEach((control, index) => control.setAttribute('aria-pressed', String(index === selectedCategory)));
-  if (inDemo) renderCourseCards(choices);
-};
-
-function updateDemoMode() {
-  const active = location.hash === '#demo' || (!learner.disabled && location.hash !== '');
-  document.querySelector('#courses').hidden = active;
-  demoTools.hidden = !active;
-  demoSections.forEach(section => { section.hidden = !active; });
-  learnerField.hidden = !active;
-  learner.disabled = !active;
-  learner.required = active;
-  updateCourses();
-}
-learner.addEventListener('change', () => {
-  showAll.checked = false;
-  updateCourses();
+  return control;
 });
-showAll.addEventListener('change', updateCourses);
+function showCourses(selected) {
+  controls.forEach((control, index) => control.setAttribute('aria-pressed', String(index === selected)));
+  const [, courses] = choices[selected];
+  grid.replaceChildren(...courses.map(courseCard), ...(selected < learners.length ? [] : basicCards), unsureCard);
+}
+tabs.append(...controls);
+showCourses(2);
+
+// Group the form's long course list in the same way.
+const optionGroup = (name, options) => {
+  const group = document.createElement('optgroup');
+  group.label = name;
+  group.append(...options);
+  return group;
+};
+const [blank, ...basics] = courseSelect.options;
+const guidance = basics.pop();
+courseSelect.replaceChildren(blank, guidance,
+  ...courseGroups.map((courses, index) => optionGroup(choices[index][0], courses.map(title => new Option(title)))),
+  optionGroup('English & Basic Skills', basics));
+courseSelect.value = '';
+
+// The sample form, lesson and trainees open at #demo, for showing the site to someone.
+function updateDemoMode() {
+  if (location.hash && location.hash !== '#demo') return;
+  const active = location.hash === '#demo';
+  [demoTools, ...document.querySelectorAll('.demo-section')].forEach(section => { section.hidden = !active; });
+}
 updateDemoMode();
 window.addEventListener('hashchange', updateDemoMode);
-document.querySelectorAll('a[href="#courses"]').forEach(link => {
-  link.addEventListener('click', event => {
-    if (learner.disabled) return;
-    event.preventDefault();
-    document.querySelector('#course-catalog').scrollIntoView();
-  });
-});
-sampleButton.addEventListener('click', () => {
-  if (!learner.value) {
-    learner.value = 'College student or recent graduate';
-    updateCourses();
-  }
-});
 }
 function setIntent(next) {
   intent = next;
@@ -535,7 +477,7 @@ document.querySelectorAll('[data-intent]').forEach(control => {
     openForm(control.dataset.intent, control.dataset.course);
   });
 });
-if (document.querySelector('#course-catalog')) startShowcase();
+if (document.querySelector('#category-tabs')) startShowcase();
 // Drop a +91 or 0 prefix, but never cut digits off: a wrong length must stay visible as an error.
 mobile.addEventListener('input', () => {
   const digits = mobile.value.replace(/[^0-9]/g, '').replace(/^(?:0091|91|0)(?=[6-9][0-9]{9}$)/, '');
@@ -560,6 +502,7 @@ form.addEventListener('submit', async event => {
   if (button.disabled) return;
   const payload = { ...Object.fromEntries(new FormData(form)), wants_demo: intent === 'demo' };
   payload.learning_mode ||= 'Not decided yet';
+  if (learnerCategory) payload.learner_category = learnerCategory;
   const serialized = JSON.stringify(payload);
   if (serialized !== previousPayload) {
     requestId = crypto.randomUUID();
@@ -577,7 +520,6 @@ form.addEventListener('submit', async event => {
     if (!response.ok || !result.ok) throw new Error(result.message || 'Please try again.');
     document.querySelector('#summary').textContent = payload.student_name.trim() + ' · ' + payload.course;
     form.reset();
-    updateCourses();
     setIntent(intent);
     previousPayload = undefined;
     panel.hidden = true;

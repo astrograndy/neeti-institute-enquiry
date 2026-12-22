@@ -101,7 +101,7 @@ class ServerTest(ServerCase):
         html = app.FORM.read_text(encoding="utf-8")
         basic = institute.BUILTIN["courses"]
         groups = re.search(r"const courseGroups = \[(.*?)\n\];", html, re.S)[1]
-        guidance = re.search(r"const guidanceOption = '(.*?)'", html)[1]
+        guidance = re.search(r'data-intent="ask" data-course="(.*?)"', html)[1]
         self.assertEqual({*basic, *re.findall(r"'(.*?)'", groups), guidance}, app.COURSES)
 
     def test_formulas_are_stored_as_text(self):
