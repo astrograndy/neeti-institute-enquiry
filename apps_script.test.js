@@ -124,7 +124,12 @@ function google() {
     }
   });
   vm.runInContext(source, context);
-  context.setUpApex();
+  context.setUpInstitute();
+  world.story = answers => {
+    for (const [key, value] of Object.entries(answers)) world.sheets['Institute Story'].data.find(row => row[3] === key)[1] = value;
+  };
+  world.story({name: 'Sharma Classes', courses: 'Spoken English\nTally, GST & Excel', phone: '98765 43210',
+    address: 'Main Road, Ranchi', brochure: 'https://files.invalid/brochure.pdf'});
   world.run = () => context.apexAutomation();
   world.after = days => { world.now += days * DAY; world.run(); };
   world.enquire = (id, extra = {}) => JSON.parse(context.doPost({postData: {contents: JSON.stringify({
@@ -147,7 +152,7 @@ const CONSENT = {...EMAIL, demo_follow_up: true};
 test('setup can be run twice without changing tokens or adding timers', () => {
   const world = google();
   const before = {...world.properties};
-  world.context.setUpApex();
+  world.context.setUpInstitute();
   assert.deepEqual(world.properties, before);
   assert.equal(world.triggers.length, 1);
   assert.ok(before.WEBHOOK_TOKEN.length >= 32 && before.WEBHOOK_TOKEN !== before.APEX_ADMIN_TOKEN);
@@ -271,7 +276,7 @@ test('everything except demo bookings works without the Calendar service', () =>
   const world = google();
   const calendar = world.context.Calendar;
   delete world.context.Calendar;
-  world.context.setUpApex();
+  world.context.setUpInstitute();
   world.enquire('a', EMAIL);
   world.run();
   world.set('a', 'demo_at', new Date(world.now + 2 * DAY));
@@ -361,4 +366,94 @@ test('the admin panel can edit an enquiry after the automation has run', () => {
   assert.equal(call({action: 'admin_update', ...original, original, status: 'Contacted', email: 'new@example.com'}).ok, true);
   world.after(1);
   assert.equal(world.to('new@example.com').length, 1);
+});
+
+test('every message uses the details from the story', () => {
+  const world = google();
+  world.enquire('a', EMAIL);
+  world.run();
+  const [message] = world.to('asha@example.com');
+  assert.equal(message.name, 'Sharma Classes');
+  assert.match(message.body, /Sharma Classes\nPhone: 98765 43210\nWhatsApp: https:\/\/wa\.me\/919876543210/);
+  assert.doesNotMatch(source, /Apex Skill Academy|Hazaribagh|8002471685/);
+});
+
+test('the website gets public details only, and only with the token', () => {
+  const world = google();
+  world.story({counsellors: 'Asha asha@staff.example', admin_email: 'boss@example.com', fee_link: 'https://pay.invalid'});
+  const ask = token => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify({action: 'site_profile', token})}}));
+  assert.equal(ask('wrong').ok, false);
+  const {profile} = ask(world.properties.WEBHOOK_TOKEN);
+  assert.deepEqual(profile.courses, ['Spoken English', 'Tally, GST & Excel']);
+  assert.doesNotMatch(JSON.stringify(profile), /asha|boss|pay\.invalid/);
+});
+
+test('student emails wait until the story is filled in, but the owner is alerted', () => {
+  const world = google();
+  world.story({name: ''});
+  world.enquire('a', EMAIL);
+  world.run();
+  assert.deepEqual(world.emails.map(message => message.to), ['owner@example.com']);
+  assert.match(world.emails[0].body, /Institute Story tab: name/);
+  world.story({name: 'Sharma Classes'});
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 1);
+});
+
+test('running setup again keeps the story', () => {
+  const world = google();
+  const before = JSON.stringify(world.sheets['Institute Story'].data);
+  world.context.setUpInstitute();
+  assert.equal(JSON.stringify(world.sheets['Institute Story'].data), before);
+});
+
+test('counsellors take turns and are told about their own leads', () => {
+  const world = google();
+  world.story({counsellors: 'Asha asha@staff.example\nRavi <ravi@staff.example>', admin_email: 'boss@example.com'});
+  for (const id of ['a', 'b', 'c']) world.enquire(id, {student_name: 'Student ' + id});
+  world.run();
+  assert.deepEqual(['a', 'b', 'c'].map(id => world.get(id, 'assigned_to')), ['Asha', 'Ravi', 'Asha']);
+  assert.equal(world.to('boss@example.com').length, 1);
+  assert.match(world.to('ravi@staff.example')[0].body, /Student b/);
+  assert.doesNotMatch(world.to('ravi@staff.example')[0].body, /Student a/);
+});
+
+test('a sales demo never emails the address typed into the form', () => {
+  const world = google();
+  world.story({demo_student_email: 'seller@example.com'});
+  world.enquire('a', CONSENT);
+  world.run();
+  world.after(1);
+  world.set('a', 'demo_at', new Date(world.now + 2 * DAY));
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 0);
+  assert.equal(world.to('seller@example.com').length, 2);
+  assert.equal([...world.events.values()][0].attendees[0].email, 'seller@example.com');
+  assert.match(world.to('owner@example.com')[0].body, /SALES DEMO MODE/);
+});
+
+test('attended students get the fee link and admission form once', () => {
+  const world = google();
+  world.enquire('a', EMAIL);
+  world.run();
+  world.set('a', 'demo_status', 'Attended');
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 1);
+  world.story({fee_link: 'https://pay.invalid/x', admission_form: 'https://form.invalid/y'});
+  world.run();
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 2);
+  assert.match(world.to('asha@example.com')[1].body, /form\.invalid\/y[^]*pay\.invalid\/x/);
+});
+
+test('missed demos are nudged on days 1 and 3 only', () => {
+  const world = google();
+  world.enquire('a', EMAIL);
+  world.run();
+  world.set('a', 'demo_at', new Date(world.now));
+  world.set('a', 'demo_status', 'Missed');
+  const counts = [];
+  for (let day = 1; day <= 6; day++) { world.after(1); counts.push(world.to('asha@example.com').length - 1); }
+  assert.deepEqual(counts, [1, 1, 2, 2, 2, 2]);
 });

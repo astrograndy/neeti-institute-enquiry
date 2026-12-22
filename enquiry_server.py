@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from institute import BUILTIN, GUIDANCE, Institute, fill_page
 from apex_admin import ADMIN_PAGE, MAX_REQUEST, Admin, SheetError, qr_image
 
 FORM = Path(__file__).with_name("enquiry_form.html")
@@ -24,8 +25,7 @@ LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
 IST = timezone(timedelta(hours=5, minutes=30))
 # Keep in step with the courses in enquiry_form.html; the tests compare the two lists.
 COURSES = {
-    "Spoken English", "Personality Development", "Interview Preparation", "Computer Basics",
-    "IELTS / Communication Skills",
+    *BUILTIN["courses"], GUIDANCE,
     "Computer Applications & Digital Basics", "Creative Coding with Scratch",
     "AI for School Projects", "Digital Safety for Students",
     "AI for Study & School Projects", "Python for Beginners", "Prompt Engineering Fundamentals",
@@ -39,8 +39,10 @@ COURSES = {
     "No-Code Automation for Small Business", "AI for Marketing & Content",
     "Website & Lead Capture Setup", "Customer Support Chatbots",
     "Business Dashboards with Google Sheets",
-    "Help me choose a course",
 }
+WAITING_PAGE = (b'<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="5">'
+                b'<meta name="viewport" content="width=device-width,initial-scale=1"><title>One moment</title>'
+                b'<p>The enquiry form is starting. This page reloads by itself.</p></html>')
 FORMULA_START = ("=", "+", "-", "@")
 FIELD_LIMITS = {"student_name": 150, "mobile": 40, "course": 200, "question": 1200}
 REQUEST_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}")
@@ -68,7 +70,7 @@ class SubmissionLimit:
 
 
 class EnquiryServer(ThreadingHTTPServer):
-    def __init__(self, address, endpoint, token, trusted_proxy=None, behind_render=False):
+    def __init__(self, address, endpoint, token, trusted_proxy=None, behind_render=False, from_sheet=False):
         self.endpoint = endpoint
         self.token = token
         self.trusted_proxy = trusted_proxy
@@ -76,11 +78,12 @@ class EnquiryServer(ThreadingHTTPServer):
         self.admin_local_trial = (address[0] == "127.0.0.1" and not trusted_proxy and not behind_render and
                                   os.getenv("APEX_ADMIN_LOCAL_TRIAL") == "1")
         self.admin = Admin(endpoint, local_trial=self.admin_local_trial)
+        self.institute = Institute(endpoint, token, from_sheet)
         self.submission_limit = SubmissionLimit()
         super().__init__(address, EnquiryHandler)
 
 
-def forward_enquiry(endpoint, token, raw):
+def forward_enquiry(endpoint, token, raw, courses=COURSES):
     try:
         body = json.loads(raw)
     except (UnicodeError, ValueError, RecursionError):
@@ -107,7 +110,7 @@ def forward_enquiry(endpoint, token, raw):
         enquiry[field] = value
 
     if apex:
-        if enquiry["course"] not in COURSES:
+        if enquiry["course"] not in courses:
             return 400, {"ok": False, "message": "Please choose a course from the list."}
         mode = body["learning_mode"]
         if mode not in LEARNING_MODES:
@@ -206,14 +209,21 @@ class EnquiryHandler(BaseHTTPRequestHandler):
 
     def render_form(self):
         settings = self.server.admin.settings()
-        phone = settings["phone"]
+        institute = self.server.institute
+        profile = institute.current()
+        if not profile:
+            return None
+        phone = profile["whatsapp"] if institute.from_sheet else settings["phone"]
         chat = '<span class="chat unavailable">WhatsApp<span class="chat-more"> support · coming soon</span></span>'
         if re.fullmatch(r"[1-9][0-9]{7,14}", phone):
-            message = urlencode({"text": "Hi Apex Skill Academy, I have an enquiry about your courses."})
+            message = urlencode({"text": f"Hi {profile['name']}, I have an enquiry about your courses."})
             chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
                     'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
-        page = FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat)
-        for key, value in settings["flagship"].items():
+        if institute.from_sheet and not phone:
+            chat = ""
+        page = fill_page(FORM.read_text(encoding="utf-8"), profile, showcase=not institute.from_sheet)
+        page = page.replace("<!--WHATSAPP-->", chat)
+        for key, value in ({} if institute.from_sheet else settings["flagship"]).items():
             replacement = f'data-flagship-{key}="{escape(value, quote=True)}"'
             page = re.sub(rf'data-flagship-{key}="[^"]*"', lambda _: replacement, page, count=1)
         return page.encode()
@@ -227,7 +237,11 @@ class EnquiryHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.route()
         if path == "/":
-            self.send_content(200, "text/html; charset=utf-8", self.render_form())
+            page = self.render_form()
+            if page:
+                self.send_content(200, "text/html; charset=utf-8", page)
+            else:
+                self.send_content(503, "text/html; charset=utf-8", WAITING_PAGE, retry_after=5)
         elif path == "/apex-logo.png":
             self.send_content(200, "image/png", LOGO.read_bytes())
         elif path == f"/{BROCHURE.name}":
@@ -236,16 +250,20 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True})
         elif path == "/admin":
             if self.require_admin():
-                self.send_content(200, "text/html; charset=utf-8", ADMIN_PAGE.read_bytes())
+                institute = self.server.institute
+                profile = institute.current() or {**BUILTIN, "name": "Institute", "logo": ""}
+                page = fill_page(ADMIN_PAGE.read_text(encoding="utf-8"), profile, showcase=not institute.from_sheet)
+                self.send_content(200, "text/html; charset=utf-8", page.encode())
         elif path == "/payment":
             settings = self.payment_settings()
             if not settings:
                 return
             upi = escape(settings["upi"])
+            name = escape((self.server.institute.current() or {"name": "Institute"})["name"])
             qr = '<img src="/payment/qr" width="260" alt="Payment QR code">' if settings["qr"] else ""
             page = ('<!doctype html><html lang="en"><meta charset="utf-8">'
                     '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                    '<title>Apex payment instructions</title><main><h1>Apex Skill Academy payment</h1>'
+                    f'<title>{name} payment</title><main><h1>{name} payment</h1>'
                     '<p>Pay only after your counsellor confirms the fee.</p>'
                     f'<p>{upi}</p>{qr}</main></html>')
             self.send_content(200, "text/html; charset=utf-8", page.encode())
@@ -288,7 +306,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             if self.headers.get("Authorization"):
                 admin.guard.fail(self.client_ip())
             self.send_response(401)
-            self.send_header("WWW-Authenticate", 'Basic realm="Apex owner"')
+            self.send_header("WWW-Authenticate", 'Basic realm="Institute owner"')
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -347,8 +365,14 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_json(429, {"ok": False, "message": "Too many attempts. Try again in a minute."},
                            retry_after=RATE_WINDOW)
             return
-        self.send_json(*forward_enquiry(self.server.endpoint, self.server.token,
-                                       self.rfile.read(int(length))))
+        raw = self.rfile.read(int(length))
+        institute = self.server.institute
+        profile = institute.current()
+        if not profile:
+            self.send_json(503, {"ok": False, "message": "The form is still starting. Please try again in a minute."})
+            return
+        courses = {*profile["courses"], GUIDANCE} if institute.from_sheet else COURSES
+        self.send_json(*forward_enquiry(self.server.endpoint, self.server.token, raw, courses))
 
 
 def main():
@@ -364,9 +388,11 @@ def main():
     except ValueError:
         raise SystemExit("NEETI_TRUSTED_PROXY must be a single IP address.")
     behind_render = os.environ.get("RENDER") == "true"
-    with EnquiryServer((host, port), endpoint, token, trusted_proxy, behind_render) as server:
+    from_sheet = os.environ.get("INSTITUTE_FROM_SHEET") == "1"
+    with EnquiryServer((host, port), endpoint, token, trusted_proxy, behind_render, from_sheet) as server:
         print(f"Apex enquiry form listening on http://{host}:{port}", flush=True)
         server.admin.load_in_background()
+        server.institute.keep_fresh()
         server.serve_forever()
 
 

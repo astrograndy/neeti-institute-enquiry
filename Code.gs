@@ -23,6 +23,8 @@ function doPost(event) {
   if (!token || !sheetId) return reply_({ok: false, error: 'setup_required'});
   if (body.token !== token) return reply_({ok: false, error: 'unauthorized'});
 
+  if (body.action === 'site_profile') return reply_(apexPublicProfile_(SpreadsheetApp.openById(sheetId)));
+
   const fields = ['request_id', 'student_name', 'mobile', 'course', 'question'];
   const limits = [100, 150, 40, 200, 2000];
   const values = fields.map(key => typeof body[key] === 'string' ? body[key].trim() : '');

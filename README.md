@@ -12,6 +12,10 @@ A student enquiry workflow that accepts course questions and records them in Goo
 
 The live form has been tested end to end with a dummy submission. The backend includes rate limiting and a health check.
 
+## One system for many institutes
+
+The workflow is the same for every institute. Its name, courses, contacts, counsellors and links are filled in as a short story in its own Google Sheet. See "Add another institute" in [HOSTING.md](HOSTING.md).
+
 ## Owner admin panel
 
 The owner can edit enquiries, course details and payment instructions at `/admin`. See [HOSTING.md](HOSTING.md) to turn it on.

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apex Skill Academy Admin</title>
+<title>{{name}} Admin</title>
 <style>
 * { box-sizing:border-box }
 body { background:#edf5ff; color:#122942; font:1rem system-ui,sans-serif; margin:0 }
@@ -18,7 +18,7 @@ textarea { min-height:6rem }
 #qr-preview { display:block; max-width:10rem; max-height:10rem }
 </style>
 <main>
-<h1>Apex Skill Academy Admin</h1>
+<h1>{{name}} Admin</h1>
 <p id="feedback" role="status"></p>
 <section>
 <h2>Enquiries</h2>
@@ -39,7 +39,7 @@ textarea { min-height:6rem }
 <button>Save enquiry</button>
 </form>
 </section>
-<section>
+<section{{hide_settings}}>
 <h2>Website settings</h2>
 <form id="settings" hidden>
 <h3>AI Automation &amp; Workflow Builder</h3>
