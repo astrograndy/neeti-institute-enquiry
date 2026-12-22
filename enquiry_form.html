@@ -293,7 +293,8 @@ footer { margin-bottom: 5rem; }
       <small>The counselor will confirm availability.</small>
     </div>
     <div class="field"><label for="question">Your question <small>(optional)</small></label><textarea id="question" name="question" rows="3" maxlength="1200" placeholder="Ask about batch timings, fees, or syllabus..."></textarea></div>
-    <small class="form-note">We use your phone number to answer your enquiry and coordinate your demo. If you enter an email, we use it to send your confirmation and brochure. Tick “I want to book a free demo class” above to request a demo and its follow-up emails.</small>
+    <label class="demo-option"><input type="checkbox" name="demo_follow_up" value="yes">Email me follow-ups about booking a demo</label>
+    <small class="form-note">We use your phone number to answer your enquiry and coordinate your demo. If you enter an email, we use it to send your confirmation and brochure. We only send demo follow-up emails if you tick that box above.</small>
     <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <button id="send" type="submit"><span class="spinner" aria-hidden="true" hidden></span><span id="send-label">Send enquiry</span></button>
     <p id="status" role="status"></p>

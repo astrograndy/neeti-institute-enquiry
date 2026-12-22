@@ -96,6 +96,12 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(self.sheet.saved[0]["question"].startswith("'@SUM(A1)"))
         self.assertEqual(self.submit(student_email="=x@example.com"), 400)
 
+    def test_follow_up_emails_need_their_own_consent(self):
+        self.assertEqual(self.submit(demo_follow_up="yes"), 200)
+        self.assertEqual(self.submit(), 200)
+        self.assertIs(self.sheet.saved[0]["demo_follow_up"], True)
+        self.assertNotIn("demo_follow_up", self.sheet.saved[1])
+
     def test_demo_must_be_in_the_future(self):
         now = datetime.now(app.IST)
         for days, expected in ((-1, 400), (1, 200)):

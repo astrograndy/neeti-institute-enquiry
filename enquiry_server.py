@@ -142,6 +142,8 @@ def forward_enquiry(endpoint, token, raw):
         ):
             return 400, {"ok": False, "message": "Please enter a valid email address."}
         enquiry["student_email"] = student_email
+    if body.get("demo_follow_up") == "yes":
+        enquiry["demo_follow_up"] = True
 
     request_id = body.get("request_id")
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
