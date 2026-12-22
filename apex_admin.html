@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex Skill Academy Admin</title>
+<style>
+* { box-sizing:border-box }
+body { background:#edf5ff; color:#122942; font:1rem system-ui,sans-serif; margin:0 }
+main { max-width:68rem; margin:auto; padding:clamp(1rem,4vw,3rem) }
+section { background:white; border:1px solid #bcd4ee; border-radius:1rem; padding:1.25rem; margin-top:1rem }
+label { display:block; margin:.8rem 0 }
+input, textarea, button { font:inherit; border-radius:.45rem; padding:.5rem; border:1px solid #6a86a8 }
+input:not([type=checkbox]), textarea { display:block; width:100%; margin-top:.25rem }
+button { color:white; background:#17477e; cursor:pointer; margin:.2rem }
+article { padding:.65rem 0; border-top:1px solid #bcd4ee }
+textarea { min-height:6rem }
+#feedback { min-height:1.5em; font-weight:600 }
+#qr-preview { display:block; max-width:10rem; max-height:10rem }
+</style>
+<main>
+<h1>Apex Skill Academy Admin</h1>
+<p id="feedback" role="status"></p>
+<section>
+<h2>Enquiries</h2>
+<form id="search"><label>Search by name, email, phone, course or request ID<input name="query" type="search"></label><button>Search</button></form>
+<div id="results">Loading enquiries from the Google Sheet…</div>
+<button id="previous" type="button" hidden>Previous</button><button id="next" type="button" hidden>Next</button>
+<form id="editor" hidden>
+<h3>Edit enquiry</h3>
+<p id="context"></p>
+<label>Student name<input name="name" required maxlength="150"></label>
+<label>Email<input name="email" type="email" maxlength="254"></label>
+<label>Phone<input name="mobile" type="tel" required maxlength="40"></label>
+<label>Course<input name="course" required maxlength="200"></label>
+<label>Question and form preferences<textarea name="details" maxlength="2000"></textarea></label>
+<label>Counsellor<input name="counsellor" maxlength="150"></label>
+<label>Follow-up status<select name="status"></select></label>
+<label>Next follow-up date<input name="nextDate" type="date"></label>
+<button>Save enquiry</button>
+</form>
+</section>
+<section>
+<h2>Website settings</h2>
+<form id="settings" hidden>
+<h3>AI Automation &amp; Workflow Builder</h3>
+<label>Course duration<input name="flagship-duration" required maxlength="160"></label>
+<label>Batch timings<input name="flagship-schedule" required maxlength="160"></label>
+<label>Course fee and inclusions<input name="flagship-fee" required maxlength="160"></label>
+<h3>WhatsApp and payments</h3>
+<label>WhatsApp number with country code<input name="phone" type="tel" placeholder="+91 80024 71685"></label>
+<label>UPI ID<input name="upi" maxlength="193"></label>
+<label>Payment QR image (PNG or JPEG, up to 250 KB)<input name="qr" type="file" accept="image/png,image/jpeg"></label>
+<img id="qr-preview" alt="QR preview" hidden>
+<button type="button" id="remove-qr">Remove QR image</button>
+<label><input name="payments_enabled" type="checkbox"> Publish payment instructions at /payment</label>
+<button>Save settings</button>
+</form>
+</section>
+</main>
+<script>
+const search = document.querySelector('#search');
+const editor = document.querySelector('#editor');
+const settings = document.querySelector('#settings');
+const flagshipFields = ['duration', 'schedule', 'fee'];
+const feedback = document.querySelector('#feedback');
+const preview = document.querySelector('#qr-preview');
+const previous = document.querySelector('#previous');
+const next = document.querySelector('#next');
+let original, offset = 0, query = '', qr = '';
+const fields = ['name','email','mobile','course','details','status','counsellor','nextDate'];
+function status(message) { feedback.textContent = message; }
+async function api(data) {
+  const response = await fetch('/admin/api', {method:'POST', headers:{
+    'Content-Type':'application/json','X-Apex-Admin':'1'
+  }, body:JSON.stringify(data)});
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.error || 'Could not complete the request.');
+  return result;
+}
+function openRecord(row) {
+  original = row;
+  const choices = ['', 'New','Contacted','Closed','Cold','Opted Out','Enrolled'];
+  editor.elements.namedItem('status').replaceChildren(...[...new Set([...choices,row.status])].map(value => new Option(value || 'No status', value)));
+  fields.forEach(field => { editor.elements.namedItem(field).value = row[field]; });
+  document.querySelector('#context').textContent = [
+    'Request ' + row.id, row.received, row.demoStatus, row.demoDate, row.calendarStatus, row.meet, row.next && 'Next follow-up: ' + row.next
+  ].filter(Boolean).join(' · ');
+  editor.hidden = false;
+  editor.elements.namedItem('name').focus();
+}
+async function load() {
+  const data = await api({action:'admin_list', query, offset});
+  const results = document.querySelector('#results');
+  results.replaceChildren();
+  data.rows.forEach(row => {
+    const article = document.createElement('article');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Edit ' + row.name;
+    button.addEventListener('click', () => openRecord(row));
+    article.append(button, [row.course, row.phone || row.mobile, row.email, row.status].filter(Boolean).join(' · '));
+    results.append(article);
+  });
+  if (!data.rows.length) results.textContent = 'No matching enquiries.';
+  previous.hidden = offset === 0;
+  next.hidden = !data.more;
+}
+async function run(operation) {
+  try { await operation(); } catch (error) { status(error.message); }
+}
+search.addEventListener('submit', event => {
+  event.preventDefault(); query = search.elements.namedItem('query').value; offset = 0; run(load);
+});
+next.onclick = () => { offset += 25; run(load); };
+previous.onclick = () => { offset = Math.max(0, offset - 25); run(load); };
+editor.addEventListener('submit', event => {
+  event.preventDefault();
+  run(async () => {
+    await api({action:'admin_update', id:original.id, original, ...Object.fromEntries(new FormData(editor))});
+    editor.hidden = true;
+    status('Enquiry saved.');
+    await load();
+  });
+});
+function showQr(value) {
+  qr = value;
+  preview.hidden = !qr;
+  if (qr) preview.src = qr;
+  else preview.removeAttribute('src');
+}
+settings.elements.namedItem('qr').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 250000 || !['image/png','image/jpeg'].includes(file.type)) {
+    event.target.value = '';
+    status('Choose a PNG or JPEG no larger than 250 KB.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => showQr(reader.result);
+  reader.readAsDataURL(file);
+});
+document.querySelector('#remove-qr').onclick = () => {
+  settings.elements.namedItem('qr').value = '';
+  showQr('');
+};
+settings.addEventListener('submit', event => {
+  event.preventDefault();
+  run(async () => {
+    await api({action:'save_settings', phone:settings.elements.namedItem('phone').value,
+      upi:settings.elements.namedItem('upi').value, qr,
+      flagship:Object.fromEntries(flagshipFields.map(key => [key, settings.elements.namedItem('flagship-' + key).value])),
+      payments_enabled:settings.elements.namedItem('payments_enabled').checked});
+    status('Settings saved.');
+  });
+});
+run(async () => {
+  const result = await api({action:'get_settings'});
+  settings.elements.namedItem('phone').value = result.settings.phone;
+  settings.elements.namedItem('upi').value = result.settings.upi;
+  settings.elements.namedItem('payments_enabled').checked = result.settings.payments_enabled;
+  flagshipFields.forEach(key => { settings.elements.namedItem('flagship-' + key).value = result.settings.flagship[key]; });
+  showQr(result.settings.qr);
+  settings.hidden = false; // Stays hidden if loading fails, so defaults cannot overwrite saved values.
+});
+run(load);
+</script>
+</html>

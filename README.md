@@ -12,6 +12,10 @@ A student enquiry workflow that accepts course questions and records them in Goo
 
 The live form has been tested end to end with a dummy submission. The backend includes rate limiting and a health check.
 
+## Owner admin panel
+
+The owner can edit enquiries, course details and payment instructions at `/admin`. See [HOSTING.md](HOSTING.md) to turn it on.
+
 ## Tests
 
 Run `python -m unittest`. The tests use a stand-in for Google Sheets, so they never touch real enquiries.

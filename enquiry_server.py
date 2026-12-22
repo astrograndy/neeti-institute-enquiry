@@ -15,6 +15,8 @@ from urllib.parse import urlencode
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from apex_admin import ADMIN_PAGE, MAX_REQUEST, Admin, SheetError, qr_image
+
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
 LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
@@ -70,6 +72,9 @@ class EnquiryServer(ThreadingHTTPServer):
         self.token = token
         self.trusted_proxy = trusted_proxy
         self.behind_render = behind_render
+        self.admin_local_trial = (address[0] == "127.0.0.1" and not trusted_proxy and not behind_render and
+                                  os.getenv("APEX_ADMIN_LOCAL_TRIAL") == "1")
+        self.admin = Admin(endpoint, local_trial=self.admin_local_trial)
         self.submission_limit = SubmissionLimit()
         super().__init__(address, EnquiryHandler)
 
@@ -199,13 +204,18 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         return peer
 
     def render_form(self):
-        phone = os.environ.get("APEX_WHATSAPP_NUMBER", "")
+        settings = self.server.admin.settings()
+        phone = settings["phone"]
         chat = '<span class="chat unavailable">WhatsApp<span class="chat-more"> support · coming soon</span></span>'
         if re.fullmatch(r"[1-9][0-9]{7,14}", phone):
             message = urlencode({"text": "Hi Apex Skill Academy, I have an enquiry about your courses."})
             chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
                     'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
-        return FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat).encode()
+        page = FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat)
+        for key, value in settings["flagship"].items():
+            replacement = f'data-flagship-{key}="{escape(value, quote=True)}"'
+            page = re.sub(rf'data-flagship-{key}="[^"]*"', lambda _: replacement, page, count=1)
+        return page.encode()
 
     def route(self):
         return self.path.partition("?")[0]
@@ -221,10 +231,104 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_content(200, "image/png", LOGO.read_bytes())
         elif path == "/healthz":
             self.send_json(200, {"ok": True})
+        elif path == "/admin":
+            if self.require_admin():
+                self.send_content(200, "text/html; charset=utf-8", ADMIN_PAGE.read_bytes())
+        elif path == "/payment":
+            settings = self.payment_settings()
+            if not settings:
+                return
+            upi = escape(settings["upi"])
+            qr = '<img src="/payment/qr" width="260" alt="Payment QR code">' if settings["qr"] else ""
+            page = ('<!doctype html><html lang="en"><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<title>Apex payment instructions</title><main><h1>Apex Skill Academy payment</h1>'
+                    '<p>Pay only after your counsellor confirms the fee.</p>'
+                    f'<p>{upi}</p>{qr}</main></html>')
+            self.send_content(200, "text/html; charset=utf-8", page.encode())
+        elif path == "/payment/qr":
+            settings = self.payment_settings()
+            if not settings:
+                return
+            kind, image = qr_image(settings["qr"])
+            if kind:
+                self.send_content(200, kind, image)
+            else:
+                self.send_error(404)
         else:
             self.send_error(404)
 
+    def payment_settings(self):
+        """Return the settings if payments are published; otherwise send the error page."""
+        admin = self.server.admin
+        if admin.enabled:
+            try:
+                admin.load()
+            except SheetError:
+                self.send_error(503, "Payment details are temporarily unavailable")
+                return None
+            if admin.settings()["payments_enabled"]:
+                return admin.settings()
+        self.send_error(404)
+        return None
+
+    def require_admin(self):
+        admin = self.server.admin
+        local_host = self.headers.get("Host", "").split(":", 1)[0] in ("127.0.0.1", "localhost")
+        if not admin.enabled or (self.server.admin_local_trial and not local_host):
+            self.send_error(404)
+        elif admin.guard.blocked(self.client_ip()):
+            self.send_error(429, "Too many wrong passwords. Try again in 15 minutes.")
+        elif admin.authorized(self.headers.get("Authorization", "")):
+            return True
+        else:
+            if self.headers.get("Authorization"):
+                admin.guard.fail(self.client_ip())
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Apex owner"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        return False
+
+    def post_admin(self):
+        if not self.require_admin():
+            return
+        length = self.headers.get("Content-Length", "")
+        if (self.headers.get_content_type() != "application/json" or
+                self.headers.get("X-Apex-Admin") != "1" or
+                not re.fullmatch(r"[0-9]{1,6}", length) or not 0 < int(length) <= MAX_REQUEST):
+            self.send_json(400, {"ok": False, "error": "Invalid request."})
+            return
+        try:
+            body = json.loads(self.rfile.read(int(length)))
+            if not isinstance(body, dict):
+                raise ValueError
+        except (ValueError, UnicodeError, RecursionError):
+            self.send_json(400, {"ok": False, "error": "Invalid request."})
+            return
+        admin = self.server.admin
+        action = body.get("action")
+        if action in ("get_settings", "save_settings"):
+            try:
+                if action == "save_settings":
+                    admin.save(body)
+                else:
+                    admin.load()
+                self.send_json(200, {"ok": True, "settings": admin.settings()})
+            except ValueError as error:
+                self.send_json(400, {"ok": False, "error": str(error)})
+            except SheetError as error:
+                self.send_json(502, {"ok": False, "error": str(error)})
+        elif action in ("admin_list", "admin_update"):
+            self.send_json(*admin.sheets(body))
+        else:
+            self.send_json(400, {"ok": False, "error": "Unknown action."})
+
     def do_POST(self):
+        if self.route() == "/admin/api":
+            self.post_admin()
+            return
         if self.route() != "/enquiries":
             self.send_error(404)
             return
@@ -259,6 +363,7 @@ def main():
     behind_render = os.environ.get("RENDER") == "true"
     with EnquiryServer((host, port), endpoint, token, trusted_proxy, behind_render) as server:
         print(f"Apex enquiry form listening on http://{host}:{port}", flush=True)
+        server.admin.load_in_background()
         server.serve_forever()
 
 
