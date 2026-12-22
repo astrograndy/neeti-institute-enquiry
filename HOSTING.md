@@ -5,9 +5,9 @@ Use the complete ZIP for the website and owner admin panel. Extract it into the 
 ## Start the website
 
 1. Use Python 3.9 or newer. Start the app with `python3 enquiry_server.py`.
-2. Set `NEETI_WEBHOOK_URL` to your existing Apps Script deployment URL ending in `/exec` and `NEETI_WEBHOOK_TOKEN` to its matching token. Enter both in the host's private environment settings.
+2. Follow "Set up the Google Sheet scripts" below to get `NEETI_WEBHOOK_URL` and `NEETI_WEBHOOK_TOKEN`. When moving to a new Google account, replace both values; never mix one account's address with another's token.
 3. Use the host-assigned `PORT` (default 8000). Set `NEETI_HOST=0.0.0.0` on a managed web service or inside Docker. Keep the default loopback binding if a reverse proxy on the same VPS handles public HTTPS.
-4. Check `/healthz`. Open `/` for the public form and `/#demo` for the course catalog and customer walkthrough. Submit a dummy enquiry and confirm the row appears in the existing Google Sheet.
+4. Check `/healthz`. Open `/` for the public form and `/#demo` for the course catalog and customer walkthrough. Submit a dummy enquiry and confirm the row appears in your Google Sheet.
 5. The site's existing WhatsApp number and Hazaribagh address are already set. Use the admin panel for WhatsApp and payment settings.
 
 ## Connect the domain
