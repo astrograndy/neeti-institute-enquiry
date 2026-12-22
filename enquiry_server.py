@@ -19,6 +19,7 @@ from apex_admin import ADMIN_PAGE, MAX_REQUEST, Admin, SheetError, qr_image
 
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
+BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
 LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
 IST = timezone(timedelta(hours=5, minutes=30))
 # Keep in step with the courses in enquiry_form.html; the tests compare the two lists.
@@ -229,6 +230,8 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_content(200, "text/html; charset=utf-8", self.render_form())
         elif path == "/apex-logo.png":
             self.send_content(200, "image/png", LOGO.read_bytes())
+        elif path == f"/{BROCHURE.name}":
+            self.send_content(200, "application/pdf", BROCHURE.read_bytes())
         elif path == "/healthz":
             self.send_json(200, {"ok": True})
         elif path == "/admin":

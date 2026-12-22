@@ -75,6 +75,12 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.request("GET", path)[0], 200, path)
         self.assertEqual(self.request("GET", "/enquiry_server.py")[0], 404)
 
+    def test_brochure_linked_in_emails_is_served(self):
+        script = app.FORM.with_name("Automation.gs").read_text(encoding="utf-8")
+        path = re.search(r"brochure: 'https://[^/]+(/[^']+)'", script)[1]
+        status, content = self.request("GET", path)
+        self.assertEqual((status, content[:5]), (200, b"%PDF-"))
+
     def test_head_sends_headers_only(self):
         self.assertEqual(self.request("HEAD", "/"), (200, b""))
 
