@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d17">
 <title>Course enquiry | Apex Skill Academy</title>
+<meta name="description" content="Explore AI, digital and communication courses for school, college and work. Ask about a free demo, online or in Hazaribagh.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Apex Skill Academy: practical AI and digital skills">
+<meta property="og:description" content="Explore AI, digital and communication courses for school, college and work. Ask about a free demo, online or in Hazaribagh.">
+<meta property="og:url" content="https://neeti-institute-enquiry.onrender.com/">
+<meta property="og:image" content="https://neeti-institute-enquiry.onrender.com/apex-logo.png">
+<link rel="icon" type="image/png" href="/apex-logo.png">
 <style>
 :root {
   color-scheme: dark;
@@ -151,6 +158,7 @@ footer { margin-bottom: 5rem; }
 }
 @media (max-width: 36rem) {
   .chat { font-size: .8rem; padding: .5rem .7rem; right: .75rem; bottom: .75rem; }
+  .chat-more { display: none; }
   .hero-intro { gap: 0; }
   .workflow-art { width: min(100%, 19rem); }
   .hero-trainee { margin-top: .5rem; }
@@ -285,7 +293,8 @@ footer { margin-bottom: 5rem; }
       <small>The counselor will confirm availability.</small>
     </div>
     <div class="field"><label for="question">Your question <small>(optional)</small></label><textarea id="question" name="question" rows="3" maxlength="1200" placeholder="Ask about batch timings, fees, or syllabus..."></textarea></div>
-    <small class="form-note">We use your phone number to answer your enquiry and coordinate your demo. If you enter an email, we use it to send your confirmation and brochure. Select the optional checkbox above to request demo follow-up emails.</small>
+    <label class="demo-option"><input type="checkbox" name="demo_follow_up" value="yes">Email me follow-ups about booking a demo</label>
+    <small class="form-note">We use your phone number to answer your enquiry and coordinate your demo. If you enter an email, we use it to send your confirmation and brochure. We only send demo follow-up emails if you tick that box above.</small>
     <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <button id="send" type="submit"><span class="spinner" aria-hidden="true" hidden></span><span id="send-label">Send enquiry</span></button>
     <p id="status" role="status"></p>
@@ -489,6 +498,8 @@ function updateSlot() {
   document.querySelector('#demo-slot').hidden = !demo.checked;
   slot.disabled = !demo.checked;
   slot.required = demo.checked;
+  // The field is in IST, so work out the earliest slot in IST whatever the visitor's time zone.
+  slot.min = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 16);
 }
 function setSubmitting(submitting) {
   button.disabled = submitting;
@@ -515,7 +526,11 @@ document.querySelector('#hero-start').addEventListener('click', () => {
   target.focus();
 });
 demo.addEventListener('change', updateSlot);
-mobile.addEventListener('input', () => { mobile.value = mobile.value.replace(/[^0-9]/g, '').slice(0, 10); });
+// Drop a +91 or 0 prefix, but never cut digits off: a wrong length must stay visible as an error.
+mobile.addEventListener('input', () => {
+  const digits = mobile.value.replace(/[^0-9]/g, '').replace(/^(?:0091|91|0)(?=[6-9][0-9]{9}$)/, '');
+  if (mobile.value !== digits) mobile.value = digits;
+});
 sampleButton.addEventListener('click', () => {
   if (!learner.value) {
     learner.value = 'College student or recent graduate';

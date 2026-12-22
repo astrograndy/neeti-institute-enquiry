@@ -3,7 +3,7 @@ services:
     name: neeti-institute-enquiry
     runtime: python
     plan: free
-    buildCommand: python -m py_compile enquiry_server.py
+    buildCommand: python -m py_compile enquiry_server.py apex_admin.py
     startCommand: python enquiry_server.py
     healthCheckPath: /healthz
     envVars:
@@ -12,4 +12,10 @@ services:
       - key: NEETI_WEBHOOK_URL
         sync: false
       - key: NEETI_WEBHOOK_TOKEN
+        sync: false
+      - key: APEX_ADMIN_USER
+        sync: false
+      - key: APEX_ADMIN_PASSWORD
+        sync: false
+      - key: APEX_ADMIN_TOKEN
         sync: false

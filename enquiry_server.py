@@ -1,6 +1,6 @@
 """Serve the Apex enquiry form and forward validated submissions to Apps Script."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from html import escape
 import json
 import os
@@ -15,9 +15,33 @@ from urllib.parse import urlencode
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from apex_admin import ADMIN_PAGE, MAX_REQUEST, Admin, SheetError, qr_image
+
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
+BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
 LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom")
+IST = timezone(timedelta(hours=5, minutes=30))
+# Keep in step with the courses in enquiry_form.html; the tests compare the two lists.
+COURSES = {
+    "Spoken English", "Personality Development", "Interview Preparation", "Computer Basics",
+    "IELTS / Communication Skills",
+    "Computer Applications & Digital Basics", "Creative Coding with Scratch",
+    "AI for School Projects", "Digital Safety for Students",
+    "AI for Study & School Projects", "Python for Beginners", "Prompt Engineering Fundamentals",
+    "Excel & Google Sheets Essentials", "Website Building with AI & No-Code",
+    "AI Automation & Workflow Builder", "Prompt Engineering & AI Productivity",
+    "Data Analytics with Excel, SQL & Power BI", "Build & Deploy Your First AI App",
+    "Python for Automation", "AI for Career Launch",
+    "AI Tools for Office Productivity", "Excel, Power Query & Reporting Automation",
+    "AI Automation for Office Teams", "AI Chatbots & Knowledge Assistants",
+    "AI Content Creation & Digital Marketing",
+    "No-Code Automation for Small Business", "AI for Marketing & Content",
+    "Website & Lead Capture Setup", "Customer Support Chatbots",
+    "Business Dashboards with Google Sheets",
+    "Help me choose a course",
+}
+FORMULA_START = ("=", "+", "-", "@")
 FIELD_LIMITS = {"student_name": 150, "mobile": 40, "course": 200, "question": 1200}
 REQUEST_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}")
 WEBHOOK_URL = re.compile(r"https://script\.google\.com/macros/s/[\w-]+/exec")
@@ -44,10 +68,14 @@ class SubmissionLimit:
 
 
 class EnquiryServer(ThreadingHTTPServer):
-    def __init__(self, address, endpoint, token, trusted_proxy=None):
+    def __init__(self, address, endpoint, token, trusted_proxy=None, behind_render=False):
         self.endpoint = endpoint
         self.token = token
         self.trusted_proxy = trusted_proxy
+        self.behind_render = behind_render
+        self.admin_local_trial = (address[0] == "127.0.0.1" and not trusted_proxy and not behind_render and
+                                  os.getenv("APEX_ADMIN_LOCAL_TRIAL") == "1")
+        self.admin = Admin(endpoint, local_trial=self.admin_local_trial)
         self.submission_limit = SubmissionLimit()
         super().__init__(address, EnquiryHandler)
 
@@ -55,7 +83,7 @@ class EnquiryServer(ThreadingHTTPServer):
 def forward_enquiry(endpoint, token, raw):
     try:
         body = json.loads(raw)
-    except (UnicodeError, ValueError):
+    except (UnicodeError, ValueError, RecursionError):
         return 400, {"ok": False, "message": "Invalid submission."}
     if not isinstance(body, dict):
         return 400, {"ok": False, "message": "Invalid submission."}
@@ -74,9 +102,13 @@ def forward_enquiry(endpoint, token, raw):
             re.fullmatch(r"\+?[0-9 ()-]+", value) and 7 <= sum(c.isdigit() for c in value) <= 15
         ):
             return 400, {"ok": False, "message": "Please enter a valid mobile number."}
+        if field != "mobile" and value.startswith(FORMULA_START):
+            value = "'" + value  # Google Sheets then shows it as text instead of running it.
         enquiry[field] = value
 
     if apex:
+        if enquiry["course"] not in COURSES:
+            return 400, {"ok": False, "message": "Please choose a course from the list."}
         mode = body["learning_mode"]
         if mode not in LEARNING_MODES:
             return 400, {"ok": False, "message": "Please choose a learning mode."}
@@ -101,6 +133,8 @@ def forward_enquiry(endpoint, token, raw):
                 slot = datetime.fromisoformat(preference)
             except ValueError:
                 return 400, {"ok": False, "message": "Please choose a valid demo date and time."}
+            if slot.replace(tzinfo=IST) <= datetime.now(IST):
+                return 400, {"ok": False, "message": "Please choose a demo date and time in the future."}
             details.append(f"Free demo requested: {slot:%Y-%m-%d %H:%M} IST")
         enquiry["question"] = "\n".join(filter(None, details))
 
@@ -109,11 +143,13 @@ def forward_enquiry(endpoint, token, raw):
         return 400, {"ok": False, "message": "Please enter a valid email address."}
     student_email = student_email.strip()
     if student_email:
-        if len(student_email) > 254 or not re.fullmatch(
+        if len(student_email) > 254 or student_email.startswith(FORMULA_START) or not re.fullmatch(
             r"[^\s@,;<>]+@[^\s@,;<>.]+(?:\.[^\s@,;<>.]+)+", student_email
         ):
             return 400, {"ok": False, "message": "Please enter a valid email address."}
         enquiry["student_email"] = student_email
+    if body.get("demo_follow_up") == "yes":
+        enquiry["demo_follow_up"] = True
 
     request_id = body.get("request_id")
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
@@ -147,41 +183,156 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         if retry_after is not None:
             self.send_header("Retry-After", str(retry_after))
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def send_json(self, status, result, retry_after=None):
         self.send_content(status, "application/json", json.dumps(result).encode(), retry_after)
 
     def client_ip(self):
         peer = ip_address(self.client_address[0])
+        header = None
         if peer == self.server.trusted_proxy:
+            header = "X-Real-IP"
+        elif self.server.behind_render:
+            # Render sits behind Cloudflare, which sets this itself. X-Forwarded-For can be faked.
+            header = "CF-Connecting-IP"
+        if header:
             try:
-                return ip_address(self.headers.get("X-Real-IP", ""))
+                return ip_address(self.headers.get(header, ""))
             except ValueError:
                 pass
         return peer
 
     def render_form(self):
-        phone = os.environ.get("APEX_WHATSAPP_NUMBER", "")
-        chat = '<span class="chat unavailable">WhatsApp support · coming soon</span>'
+        settings = self.server.admin.settings()
+        phone = settings["phone"]
+        chat = '<span class="chat unavailable">WhatsApp<span class="chat-more"> support · coming soon</span></span>'
         if re.fullmatch(r"[1-9][0-9]{7,14}", phone):
             message = urlencode({"text": "Hi Apex Skill Academy, I have an enquiry about your courses."})
             chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
-                    'target="_blank" rel="noopener noreferrer">WhatsApp Chat Support ↗</a>')
-        return FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat).encode()
+                    'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
+        page = FORM.read_text(encoding="utf-8").replace("<!--WHATSAPP-->", chat)
+        for key, value in settings["flagship"].items():
+            replacement = f'data-flagship-{key}="{escape(value, quote=True)}"'
+            page = re.sub(rf'data-flagship-{key}="[^"]*"', lambda _: replacement, page, count=1)
+        return page.encode()
+
+    def route(self):
+        return self.path.partition("?")[0]
+
+    def do_HEAD(self):
+        self.do_GET()
 
     def do_GET(self):
-        if self.path == "/":
+        path = self.route()
+        if path == "/":
             self.send_content(200, "text/html; charset=utf-8", self.render_form())
-        elif self.path == "/apex-logo.png":
+        elif path == "/apex-logo.png":
             self.send_content(200, "image/png", LOGO.read_bytes())
-        elif self.path == "/healthz":
+        elif path == f"/{BROCHURE.name}":
+            self.send_content(200, "application/pdf", BROCHURE.read_bytes())
+        elif path == "/healthz":
             self.send_json(200, {"ok": True})
+        elif path == "/admin":
+            if self.require_admin():
+                self.send_content(200, "text/html; charset=utf-8", ADMIN_PAGE.read_bytes())
+        elif path == "/payment":
+            settings = self.payment_settings()
+            if not settings:
+                return
+            upi = escape(settings["upi"])
+            qr = '<img src="/payment/qr" width="260" alt="Payment QR code">' if settings["qr"] else ""
+            page = ('<!doctype html><html lang="en"><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<title>Apex payment instructions</title><main><h1>Apex Skill Academy payment</h1>'
+                    '<p>Pay only after your counsellor confirms the fee.</p>'
+                    f'<p>{upi}</p>{qr}</main></html>')
+            self.send_content(200, "text/html; charset=utf-8", page.encode())
+        elif path == "/payment/qr":
+            settings = self.payment_settings()
+            if not settings:
+                return
+            kind, image = qr_image(settings["qr"])
+            if kind:
+                self.send_content(200, kind, image)
+            else:
+                self.send_error(404)
         else:
             self.send_error(404)
 
+    def payment_settings(self):
+        """Return the settings if payments are published; otherwise send the error page."""
+        admin = self.server.admin
+        if admin.enabled:
+            try:
+                admin.load()
+            except SheetError:
+                self.send_error(503, "Payment details are temporarily unavailable")
+                return None
+            if admin.settings()["payments_enabled"]:
+                return admin.settings()
+        self.send_error(404)
+        return None
+
+    def require_admin(self):
+        admin = self.server.admin
+        local_host = self.headers.get("Host", "").split(":", 1)[0] in ("127.0.0.1", "localhost")
+        if not admin.enabled or (self.server.admin_local_trial and not local_host):
+            self.send_error(404)
+        elif admin.guard.blocked(self.client_ip()):
+            self.send_error(429, "Too many wrong passwords. Try again in 15 minutes.")
+        elif admin.authorized(self.headers.get("Authorization", "")):
+            return True
+        else:
+            if self.headers.get("Authorization"):
+                admin.guard.fail(self.client_ip())
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Apex owner"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        return False
+
+    def post_admin(self):
+        if not self.require_admin():
+            return
+        length = self.headers.get("Content-Length", "")
+        if (self.headers.get_content_type() != "application/json" or
+                self.headers.get("X-Apex-Admin") != "1" or
+                not re.fullmatch(r"[0-9]{1,6}", length) or not 0 < int(length) <= MAX_REQUEST):
+            self.send_json(400, {"ok": False, "error": "Invalid request."})
+            return
+        try:
+            body = json.loads(self.rfile.read(int(length)))
+            if not isinstance(body, dict):
+                raise ValueError
+        except (ValueError, UnicodeError, RecursionError):
+            self.send_json(400, {"ok": False, "error": "Invalid request."})
+            return
+        admin = self.server.admin
+        action = body.get("action")
+        if action in ("get_settings", "save_settings"):
+            try:
+                if action == "save_settings":
+                    admin.save(body)
+                else:
+                    admin.load()
+                self.send_json(200, {"ok": True, "settings": admin.settings()})
+            except ValueError as error:
+                self.send_json(400, {"ok": False, "error": str(error)})
+            except SheetError as error:
+                self.send_json(502, {"ok": False, "error": str(error)})
+        elif action in ("admin_list", "admin_update"):
+            self.send_json(*admin.sheets(body))
+        else:
+            self.send_json(400, {"ok": False, "error": "Unknown action."})
+
     def do_POST(self):
-        if self.path != "/enquiries":
+        if self.route() == "/admin/api":
+            self.post_admin()
+            return
+        if self.route() != "/enquiries":
             self.send_error(404)
             return
         length = self.headers.get("Content-Length", "")
@@ -212,8 +363,10 @@ def main():
         trusted_proxy = ip_address(proxy) if proxy else None
     except ValueError:
         raise SystemExit("NEETI_TRUSTED_PROXY must be a single IP address.")
-    with EnquiryServer((host, port), endpoint, token, trusted_proxy) as server:
-        print(f"Neeti enquiry form listening on http://{host}:{port}", flush=True)
+    behind_render = os.environ.get("RENDER") == "true"
+    with EnquiryServer((host, port), endpoint, token, trusted_proxy, behind_render) as server:
+        print(f"Apex enquiry form listening on http://{host}:{port}", flush=True)
+        server.admin.load_in_background()
         server.serve_forever()
 
 

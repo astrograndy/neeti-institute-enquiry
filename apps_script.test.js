@@ -1,0 +1,347 @@
+// Run with: node --test
+// Runs Code.gs and Automation.gs against a small stand-in for Google, so no real email is ever sent.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const DAY = 86400000;
+const source = ['Code.gs', 'Automation.gs'].map(name => fs.readFileSync(path.join(__dirname, name), 'utf8')).join('\n');
+
+function format(date, zone, pattern) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(date).map(({type, value}) => [type, value]));
+  if (pattern === 'H') return String(Number(parts.hour));
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  return pattern === 'yyyy-MM-dd' ? day : `${day} ${parts.hour}:${parts.minute}`;
+}
+
+class Range {
+  constructor(sheet, row, column, height = 1, width = 1) { Object.assign(this, {sheet, row, column, height, width}); }
+  getValues() {
+    return Array.from({length: this.height}, (_, r) => Array.from({length: this.width}, (_, c) =>
+      this.sheet.data[this.row - 1 + r]?.[this.column - 1 + c] ?? ''));
+  }
+  getDisplayValues() {
+    return this.getValues().map(row => row.map(value => value instanceof Date ? format(value, 'Asia/Kolkata', '') : String(value)));
+  }
+  setValues(values) {
+    assert.equal(values.length, this.height);
+    values.forEach((row, r) => {
+      assert.equal(row.length, this.width);
+      row.forEach((value, c) => {
+        const cells = this.sheet.data[this.row - 1 + r] ??= [];
+        cells[this.column - 1 + c] = typeof value === 'string' && value.startsWith("'") ? value.slice(1) : value;
+      });
+    });
+    return this;
+  }
+  setValue(value) { return this.setValues([[value]]); }
+  createTextFinder(text) {
+    const finder = {matchCase: () => finder, matchEntireCell: () => finder,
+      findNext: () => this.getValues().flat().includes(text) || null};
+    return finder;
+  }
+  setFontWeight() { return this; }
+  setDataValidation() { return this; }
+  setNumberFormat() { return this; }
+}
+
+class Sheet {
+  constructor(name) { this.name = name; this.data = []; }
+  getName() { return this.name; }
+  getLastRow() { return this.data.findLastIndex(row => row?.some(value => value !== '' && value != null)) + 1; }
+  getLastColumn() { return Math.max(0, ...this.data.map(row => row.length)); }
+  getMaxRows() { return 1000; }
+  setFrozenRows() {}
+  getRange(...position) { return new Range(this, ...position); }
+  appendRow(row) { this.getRange(this.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
+}
+
+function google() {
+  const world = {now: Date.parse('2027-01-04T10:00:00+05:30'), quota: 100, emails: [], events: new Map(), triggers: [],
+    sheets: {}, properties: {}, failEmail: false};
+  class Clock extends Date {
+    constructor(...values) { super(...(values.length ? values : [world.now])); }
+    static [Symbol.hasInstance](value) { return Object.prototype.toString.call(value) === '[object Date]'; }
+  }
+  const workbook = {
+    getId: () => 'sheet-id', getUrl: () => 'https://sheet.invalid', setSpreadsheetTimeZone() {},
+    getSpreadsheetTimeZone: () => 'Asia/Kolkata',
+    getSheetByName: name => world.sheets[name] || null,
+    insertSheet: name => (world.sheets[name] = new Sheet(name))
+  };
+  const lock = {tryLock: () => true, waitLock() {}, releaseLock() {}};
+  const validation = {requireValueInList: () => validation, build: () => null};
+  const context = vm.createContext({
+    Date: Clock, console: {log() {}},
+    SpreadsheetApp: {openById: () => workbook, getActiveSpreadsheet: () => workbook, flush() {}, newDataValidation: () => validation},
+    LockService: {getScriptLock: () => lock, getUserLock: () => lock},
+    PropertiesService: {getScriptProperties: () => ({
+      getProperty: key => world.properties[key] ?? null, setProperty: (key, value) => { world.properties[key] = value; }
+    })},
+    ContentService: {MimeType: {JSON: 'json'}, createTextOutput: text => ({setMimeType: () => text})},
+    Session: {getEffectiveUser: () => ({getEmail: () => 'owner@example.com'})},
+    ScriptApp: {
+      getProjectTriggers: () => [...world.triggers],
+      deleteTrigger: trigger => world.triggers.splice(world.triggers.indexOf(trigger), 1),
+      newTrigger: name => ({timeBased: () => ({everyMinutes: () => ({create: () => world.triggers.push({getHandlerFunction: () => name})})})})
+    },
+    MailApp: {
+      getRemainingDailyQuota: () => world.quota,
+      sendEmail: message => {
+        if (world.failEmail && message.to !== 'owner@example.com') throw new Error('mail down');
+        world.quota--;
+        world.emails.push(message);
+      }
+    },
+    Calendar: {Events: {
+      insert: (event, _calendar, options) => {
+        if (world.events.has(event.id)) throw new Error('The requested identifier already exists.');
+        assert.match(event.id, /^[a-v0-9]{5,}$/);
+        assert.equal(options.conferenceDataVersion, 1);
+        const saved = {...event, hangoutLink: event.conferenceData && 'https://meet.invalid/abc'};
+        world.events.set(event.id, saved);
+        return saved;
+      },
+      patch: (event, _calendar, id) => {
+        const saved = {...world.events.get(id), ...event};
+        world.events.set(id, saved);
+        return saved;
+      },
+      remove: (_calendar, id) => {
+        if (world.events.get(id).status === 'cancelled') throw new Error('Resource has been deleted');
+        world.events.get(id).status = 'cancelled';
+      }
+    }},
+    Utilities: {
+      DigestAlgorithm: {SHA_1: 'sha1'}, getUuid: () => crypto.randomUUID(), formatDate: format,
+      parseDate: text => new Date(text.replace(' ', 'T') + ':00+05:30'),
+      computeDigest: (_, text) => [...new Int8Array(crypto.createHash('sha1').update(text).digest())]
+    }
+  });
+  vm.runInContext(source, context);
+  context.setUpApex();
+  world.run = () => context.apexAutomation();
+  world.after = days => { world.now += days * DAY; world.run(); };
+  world.enquire = (id, extra = {}) => JSON.parse(context.doPost({postData: {contents: JSON.stringify({
+    token: world.properties.WEBHOOK_TOKEN, request_id: id, student_name: 'Asha', mobile: '9876543210', course: 'Spoken English',
+    question: 'Preferred learning mode: Online Classes (Google Meet)', ...extra
+  })}}));
+  const columns = world.sheets.Enquiries.data[0];
+  const row = id => world.sheets.Enquiries.data.find(values => values[1] === id);
+  world.get = (id, name) => row(id)[columns.indexOf(name)] ?? '';
+  world.set = (id, name, value) => { row(id)[columns.indexOf(name)] = value; };
+  world.to = address => world.emails.filter(message => message.to === address);
+  world.queue = (tab, id) => world.sheets[tab].data.find(values => values[0] === id);
+  world.context = context;
+  return world;
+}
+
+const EMAIL = {student_email: 'asha@example.com'};
+const CONSENT = {...EMAIL, demo_follow_up: true};
+
+test('setup can be run twice without changing tokens or adding timers', () => {
+  const world = google();
+  const before = {...world.properties};
+  world.context.setUpApex();
+  assert.deepEqual(world.properties, before);
+  assert.equal(world.triggers.length, 1);
+  assert.ok(before.WEBHOOK_TOKEN.length >= 32 && before.WEBHOOK_TOKEN !== before.APEX_ADMIN_TOKEN);
+});
+
+test('a new enquiry alerts the owner and emails the student once', () => {
+  const world = google();
+  assert.equal(world.enquire('a', EMAIL).ok, true);
+  assert.equal(world.enquire('a', EMAIL).duplicate, true);
+  world.run();
+  world.run();
+  assert.equal(world.to('owner@example.com').length, 1);
+  assert.match(world.to('owner@example.com')[0].body, /wa\.me\/919876543210/);
+  assert.equal(world.to('asha@example.com').length, 1);
+  assert.match(world.to('asha@example.com')[0].body, /brochure\.pdf/);
+  assert.equal(world.get('a', 'follow_up_status'), 'New');
+});
+
+test('a phone-only enquiry still alerts the owner', () => {
+  const world = google();
+  world.enquire('a');
+  world.run();
+  assert.equal(world.emails.length, 1);
+  assert.equal(world.emails[0].to, 'owner@example.com');
+});
+
+test('follow-ups go out on days 1, 3 and 7 and then the lead turns cold', () => {
+  const world = google();
+  world.enquire('a', CONSENT);
+  world.run();
+  const counts = [];
+  for (let day = 1; day <= 9; day++) { world.after(1); counts.push(world.to('asha@example.com').length - 1); }
+  assert.deepEqual(counts, [1, 1, 2, 2, 2, 2, 3, 3, 3]);
+  assert.equal(world.get('a', 'follow_up_status'), 'Cold');
+  assert.equal(world.to('owner@example.com').filter(message => /Cold/.test(message.subject)).length, 1);
+});
+
+test('follow-ups need consent and wait for daytime', () => {
+  const world = google();
+  world.enquire('no', EMAIL);
+  world.enquire('yes', {...CONSENT, student_email: 'ravi@example.com'});
+  world.run();
+  world.after(1.5); // 10 PM
+  assert.equal(world.to('ravi@example.com').length, 1);
+  world.after(0.5); // 10 AM
+  assert.equal(world.to('ravi@example.com').length, 2);
+  assert.equal(world.to('asha@example.com').length, 1);
+});
+
+for (const [name, value] of [['follow_up_status', 'Opted Out'], ['follow_up_status', 'Enrolled'], ['demo_status', 'Confirmed']]) {
+  test(`follow-ups stop when ${name} is ${value}`, () => {
+    const world = google();
+    world.enquire('a', CONSENT);
+    world.run();
+    world.set('a', name, value);
+    world.after(1);
+    world.after(7);
+    assert.equal(world.to('asha@example.com').length, 1);
+    assert.match(world.queue('Demo Follow-up Queue', 'a')[4], /^Stopped/);
+    assert.notEqual(world.get('a', 'follow_up_status'), 'Cold');
+  });
+}
+
+test('contacted leads and leads with a planned call are not turned cold', () => {
+  const world = google();
+  world.enquire('a');
+  world.enquire('b');
+  world.run();
+  world.set('a', 'follow_up_status', 'Contacted');
+  world.set('b', 'next_follow_up', new Date(world.now + 20 * DAY));
+  world.after(9);
+  assert.equal(world.get('a', 'follow_up_status'), 'Contacted');
+  assert.equal(world.get('b', 'follow_up_status'), 'New');
+});
+
+test('a demo is booked only after the owner confirms it, then moved and cancelled', () => {
+  const world = google();
+  world.enquire('a', {...EMAIL, question: 'Hi\nPreferred learning mode: Online Classes (Google Meet)\nFree demo requested: 2027-01-10 11:00 IST'});
+  world.run();
+  assert.equal(world.get('a', 'demo_status'), 'Requested');
+  assert.equal(world.events.size, 0);
+
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  world.run();
+  const [event] = world.events.values();
+  assert.equal(event.start.dateTime, '2027-01-10T05:30:00.000Z');
+  assert.equal(event.attendees[0].email, 'asha@example.com');
+  assert.equal(world.get('a', 'calendar_status'), 'Booked 2027-01-10 11:00');
+  assert.equal(world.get('a', 'meet_link'), 'https://meet.invalid/abc');
+
+  world.set('a', 'demo_at', new Date('2027-01-11T11:00:00+05:30'));
+  world.run();
+  assert.equal(world.events.size, 1);
+  assert.equal([...world.events.values()][0].start.dateTime, '2027-01-11T05:30:00.000Z');
+  assert.equal(world.get('a', 'meet_link'), 'https://meet.invalid/abc');
+
+  world.set('a', 'demo_status', 'Cancelled');
+  world.run();
+  assert.equal([...world.events.values()][0].status, 'cancelled');
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  assert.equal([...world.events.values()][0].status, 'confirmed');
+});
+
+test('cancelling a demo already deleted in Google Calendar is not an error', () => {
+  const world = google();
+  world.enquire('a');
+  world.run();
+  world.set('a', 'demo_at', new Date(world.now + DAY));
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  assert.match(world.get('a', 'calendar_status'), /call the student/);
+  [...world.events.values()][0].status = 'cancelled';
+  world.set('a', 'demo_status', 'Cancelled');
+  world.run();
+  assert.equal(world.get('a', 'calendar_status'), 'Cancelled');
+});
+
+test('the student gets one reminder in the last 24 hours', () => {
+  const world = google();
+  world.enquire('a', EMAIL);
+  world.run();
+  world.set('a', 'demo_status', 'Confirmed');
+  world.set('a', 'demo_at', new Date(world.now + 3 * DAY));
+  world.run();
+  world.after(1);
+  assert.equal(world.to('asha@example.com').length, 1);
+  world.after(1.5);
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 2);
+  assert.match(world.to('asha@example.com')[1].body, /meet\.invalid/);
+});
+
+test('unusable demo dates are explained in the sheet', () => {
+  const world = google();
+  world.enquire('a');
+  world.run();
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  assert.match(world.get('a', 'calendar_status'), /Enter demo_at/);
+  world.set('a', 'demo_at', new Date(world.now - DAY));
+  world.run();
+  assert.match(world.get('a', 'calendar_status'), /past/);
+  assert.equal(world.events.size, 0);
+});
+
+test('old rows copied from another sheet are left alone', () => {
+  const world = google();
+  world.sheets.Enquiries.appendRow([new Date(world.now - 30 * DAY), 'old', 'Old', '9876543210', 'Spoken English', 'Hi']);
+  world.run();
+  world.after(1);
+  assert.equal(world.emails.length, 0);
+  assert.equal(world.get('old', 'follow_up_status'), '');
+});
+
+test('failed emails are retried, reported and then given up', () => {
+  const world = google();
+  world.enquire('a', EMAIL);
+  world.failEmail = true;
+  for (let attempt = 0; attempt < 3; attempt++) assert.throws(world.run, /mail down/);
+  assert.equal(world.queue('Student Reply Queue', 'a')[4], 'Failed');
+  world.run();
+});
+
+test('student emails stop before the daily limit so owner alerts still go out', () => {
+  const world = google();
+  world.quota = 20;
+  world.enquire('a', EMAIL);
+  world.run();
+  assert.deepEqual(world.emails.map(message => message.to), ['owner@example.com']);
+  world.quota = 100;
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 1);
+});
+
+test('the form cannot be used to send links or repeated emails to strangers', () => {
+  const world = google();
+  world.enquire('a', {...EMAIL, student_name: 'Win at http://evil.example'});
+  world.enquire('b', EMAIL);
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 1);
+  assert.doesNotMatch(world.to('asha@example.com')[0].body, /evil/);
+});
+
+test('the admin panel can edit an enquiry after the automation has run', () => {
+  const world = google();
+  world.enquire('a', CONSENT);
+  world.run();
+  const call = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify(
+    {admin_token: world.properties.APEX_ADMIN_TOKEN, ...body})}}));
+  const [original] = call({action: 'admin_list'}).rows;
+  assert.equal(original.status, 'New');
+  assert.equal(call({action: 'admin_update', ...original, original, status: 'Contacted', email: 'new@example.com'}).ok, true);
+  world.after(1);
+  assert.equal(world.to('new@example.com').length, 1);
+});

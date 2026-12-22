@@ -1,0 +1,50 @@
+# Apex Skill Academy hosting setup
+
+Use the complete ZIP for the website and owner admin panel. Extract it into the host's application directory. The website runs as a Python web service. Its public form and submission endpoint are served by the same process.
+
+## Start the website
+
+1. Use Python 3.9 or newer. Start the app with `python3 enquiry_server.py`.
+2. Follow "Set up the Google Sheet scripts" below to get `NEETI_WEBHOOK_URL` and `NEETI_WEBHOOK_TOKEN`. When moving to a new Google account, replace both values; never mix one account's address with another's token.
+3. Use the host-assigned `PORT` (default 8000). Set `NEETI_HOST=0.0.0.0` on a managed web service or inside Docker. Keep the default loopback binding if a reverse proxy on the same VPS handles public HTTPS.
+4. Check `/healthz`. Open `/` for the public form and `/#demo` for the course catalog and customer walkthrough. Submit a dummy enquiry and confirm the row appears in your Google Sheet.
+5. The site's existing WhatsApp number and Hazaribagh address are already set. Use the admin panel for WhatsApp and payment settings.
+
+## Connect the domain
+
+Add your domain or subdomain in the hosting dashboard. At your DNS provider, add the exact records the hosting dashboard gives you. If you already have email on this domain, preserve its mail records. Wait for the host to verify DNS and issue an HTTPS certificate. Test the domain over HTTPS. If the host only serves static sites, keep the Python app on a separate web service and point a subdomain to it.
+
+## Set up the Google Sheet scripts
+
+1. Open the Google Sheet in the account that should own the enquiries. Go to Extensions > Apps Script.
+2. Replace everything in `Code.gs` with the bundled `Code.gs`. Click + next to Files, choose Script, name it `Automation`, and paste in the bundled `Automation.gs`. Save.
+3. Click + next to Services, choose Google Calendar API and click Add.
+4. Choose `setUpApex` in the function list at the top and click Run. Google asks for permission the first time. It warns that the app is not verified because you wrote it yourself: choose Advanced, then continue. Setup prepares the Sheet, creates both tokens and starts the 5-minute timer. It is safe to run again.
+5. Choose Deploy > New deployment > Web app. Set "Execute as" to Me and "Who has access" to Anyone. Deploy and copy the address ending in `/exec`.
+6. Open Project Settings > Script properties. In the website host's private environment settings, set:
+   - `NEETI_WEBHOOK_URL` to the `/exec` address
+   - `NEETI_WEBHOOK_TOKEN` to the value of `WEBHOOK_TOKEN`
+   - `APEX_ADMIN_TOKEN` to the value of `APEX_ADMIN_TOKEN`
+   - `APEX_ADMIN_USER` to a username you choose, and `APEX_ADMIN_PASSWORD` to a fresh random password of at least 24 characters
+7. Submit a dummy enquiry with your own email. Within about 5 minutes you should get an owner alert and a confirmation email. Then open `/admin` over HTTPS and edit the dummy record.
+
+After changing `Code.gs` later, choose Deploy > Manage deployments > Edit > New version. This keeps the same address.
+
+## Daily use
+
+- **Book a demo:** in the Enquiries tab, check `demo_at` and set `demo_status` to Confirmed. The calendar event and invitation follow within about 5 minutes. Change `demo_at` to move it, or choose Cancelled to cancel it. Problems appear in `calendar_status`.
+- **Someone replies STOP:** set `follow_up_status` to Opted Out. Replies are not read automatically.
+- **Alerts** go to the `ALERT_EMAIL` script property.
+- Follow-ups go only to students who ticked the consent box. Leads still marked New after 8 days move to Cold.
+- Demo length, email times and contact details are at the top of `Automation.gs`; the email wording is further down.
+
+Five wrong passwords block a visitor from `/admin` for 15 minutes. Website settings are saved in a `Site Settings` tab, so they survive restarts. Anyone who can edit the Sheet can change the UPI details there, so limit who has edit access. `/payment` appears once you publish a UPI ID or QR code in the admin panel. Keep `APEX_ADMIN_LOCAL_TRIAL` unset on public hosting.
+
+## Included files
+
+- `enquiry_form.html` and `apex-logo.png` contain the site design and branding. The trainee portraits and workflow artwork are embedded in the HTML.
+- `enquiry_server.py`, `apex_admin.py`, and `apex_admin.html` serve the website and owner panel.
+- `Code.gs` saves enquiries and serves the admin panel. `Automation.gs` sends emails and books demos. Both run inside Google Apps Script.
+- `render.yaml` is the starter configuration for a Render deploy. `Dockerfile` and `.dockerignore` are for Docker hosts.
+- `.env.example` lists the variables. Supply your own values privately when deploying.
+- `test_enquiry_server.py` and `apps_script.test.js` hold the automated tests. Run them with `python -m unittest` (Python 3.11 or newer) and `node --test`.

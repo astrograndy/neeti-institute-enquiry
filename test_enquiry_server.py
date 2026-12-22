@@ -1,0 +1,197 @@
+"""Run with: python -m unittest"""
+
+import base64
+from datetime import datetime, timedelta
+from http.client import HTTPConnection
+import json
+import os
+import re
+from threading import Thread
+import unittest
+from unittest.mock import patch
+
+import apex_admin
+import enquiry_server as app
+
+VALID = {
+    "student_name": "Test Student", "mobile": "9876543210", "course": "Spoken English",
+    "question": "", "learning_mode": "Offline Classroom", "request_id": "test-1",
+}
+
+
+class FakeSheet:
+    """Stands in for Apps Script and records what would have been saved."""
+
+    def __init__(self):
+        self.saved = []
+
+    def __call__(self, request, timeout):
+        self.saved.append(json.loads(request.data))
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self, _size):
+        return b'{"ok": true}'
+
+
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        self.sheet = FakeSheet()
+        self.enterContext(patch.object(app, "urlopen", self.sheet))
+        self.enterContext(patch.object(app.EnquiryHandler, "log_message", lambda *_: None))
+        self.start()
+
+    def start(self, **options):
+        server = app.EnquiryServer(("127.0.0.1", 0), "http://sheet.invalid", "secret", **options)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.port = server.server_port
+
+    def request(self, method, path, body=None, headers=None):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            connection.request(method, path, body, {"Content-Type": "application/json", **(headers or {})})
+            response = connection.getresponse()
+            return response.status, response.read()
+        finally:
+            connection.close()
+
+    def submit(self, headers=None, **changes):
+        return self.request("POST", "/enquiries", json.dumps({**VALID, **changes}), headers)[0]
+
+    def test_valid_enquiry_is_saved(self):
+        self.assertEqual(self.submit(), 200)
+        self.assertEqual(self.sheet.saved[0]["mobile"], "9876543210")
+
+    def test_tracking_parameters_do_not_break_links(self):
+        for path in ("/?utm_source=whatsapp", "/?fbclid=1", "/healthz?x=1"):
+            self.assertEqual(self.request("GET", path)[0], 200, path)
+        self.assertEqual(self.request("GET", "/enquiry_server.py")[0], 404)
+
+    def test_brochure_linked_in_emails_is_served(self):
+        script = app.FORM.with_name("Automation.gs").read_text(encoding="utf-8")
+        path = re.search(r"brochure: 'https://[^/]+(/[^']+)'", script)[1]
+        status, content = self.request("GET", path)
+        self.assertEqual((status, content[:5]), (200, b"%PDF-"))
+
+    def test_head_sends_headers_only(self):
+        self.assertEqual(self.request("HEAD", "/"), (200, b""))
+
+    def test_deeply_nested_json_is_rejected(self):
+        self.assertEqual(self.request("POST", "/enquiries", "[" * 11000)[0], 400)
+
+    def test_unknown_course_is_rejected(self):
+        self.assertEqual(self.submit(course="Not a real course"), 400)
+        self.assertEqual(self.sheet.saved, [])
+
+    def test_every_course_on_the_page_is_accepted(self):
+        html = app.FORM.read_text(encoding="utf-8")
+        select = re.search(r'<select id="course".*?</select>', html, re.S)[0]
+        basic = re.findall(r"<option>(.*?)</option>", select)
+        groups = re.search(r"const courseGroups = \[(.*?)\n\];", html, re.S)[1]
+        guidance = re.search(r"const guidanceOption = '(.*?)'", html)[1]
+        self.assertEqual({*basic, *re.findall(r"'(.*?)'", groups), guidance}, app.COURSES)
+
+    def test_formulas_are_stored_as_text(self):
+        self.assertEqual(self.submit(student_name="=1+1", question="@SUM(A1)"), 200)
+        self.assertEqual(self.sheet.saved[0]["student_name"], "'=1+1")
+        self.assertTrue(self.sheet.saved[0]["question"].startswith("'@SUM(A1)"))
+        self.assertEqual(self.submit(student_email="=x@example.com"), 400)
+
+    def test_follow_up_emails_need_their_own_consent(self):
+        self.assertEqual(self.submit(demo_follow_up="yes"), 200)
+        self.assertEqual(self.submit(), 200)
+        self.assertIs(self.sheet.saved[0]["demo_follow_up"], True)
+        self.assertNotIn("demo_follow_up", self.sheet.saved[1])
+
+    def test_demo_must_be_in_the_future(self):
+        now = datetime.now(app.IST)
+        for days, expected in ((-1, 400), (1, 200)):
+            slot = f"{now + timedelta(days=days):%Y-%m-%dT%H:%M}"
+            self.assertEqual(self.submit(wants_demo=True, demo_time=slot), expected)
+
+    def test_each_visitor_behind_render_has_their_own_limit(self):
+        self.start(behind_render=True)
+        for number in range(7):
+            self.assertEqual(self.submit({"CF-Connecting-IP": f"203.0.113.{number}"}), 200)
+        same = [self.submit({"CF-Connecting-IP": "198.51.100.1"}) for _ in range(6)]
+        self.assertEqual(same, [200] * 5 + [429])
+
+    def test_visitor_header_is_ignored_elsewhere(self):
+        statuses = [self.submit({"CF-Connecting-IP": f"203.0.113.{n}"}) for n in range(6)]
+        self.assertEqual(statuses[-1], 429)
+
+
+class AdminTest(ServerTest):
+    PASSWORD = "p" * 24
+    SETTINGS = {
+        "phone": "+91 80024 71685", "upi": "apex@upi", "qr": "", "payments_enabled": True,
+        "flagship": {"duration": "6 weeks", "schedule": "Sundays", "fee": '₹1 "offer"'},
+    }
+
+    def setUp(self):
+        self.stored = ""
+        self.sheet_error = None
+        self.enterContext(patch.dict(os.environ, {
+            "APEX_ADMIN_USER": "owner", "APEX_ADMIN_PASSWORD": self.PASSWORD, "APEX_ADMIN_TOKEN": "t" * 32,
+        }))
+        self.enterContext(patch.object(apex_admin.Admin, "sheets", lambda _, body: self.answer(body)))
+        super().setUp()
+
+    def answer(self, body):
+        if self.sheet_error:
+            return 502, {"ok": False, "error": self.sheet_error}
+        if body["action"] == "admin_save_settings":
+            self.stored = body["settings"]
+        return 200, {"ok": True, "settings": self.stored}
+
+    def admin(self, action, password=PASSWORD, **body):
+        login = base64.b64encode(f"owner:{password}".encode()).decode()
+        status, content = self.request("POST", "/admin/api", json.dumps({"action": action, **body}),
+                                       {"Authorization": f"Basic {login}", "X-Apex-Admin": "1"})
+        return status, content
+
+    def test_admin_needs_a_login(self):
+        self.assertEqual(self.request("GET", "/admin")[0], 401)
+        self.assertEqual(self.admin("get_settings")[0], 200)
+
+    def test_admin_is_off_until_configured(self):
+        with patch.dict(os.environ, {"APEX_ADMIN_PASSWORD": "short"}):
+            self.start()
+        self.assertEqual(self.request("GET", "/admin")[0], 404)
+        self.assertEqual(self.request("GET", "/payment")[0], 404)
+
+    def test_repeated_wrong_passwords_are_blocked(self):
+        statuses = [self.admin("get_settings", password="wrong")[0] for _ in range(6)]
+        self.assertEqual(statuses, [401] * 5 + [429])
+        self.assertEqual(self.admin("get_settings")[0], 429)
+
+    def test_settings_survive_a_restart(self):
+        self.assertEqual(self.request("GET", "/payment")[0], 404)
+        self.assertEqual(self.admin("save_settings", **self.SETTINGS)[0], 200)
+        self.start()
+        self.assertIn(b"apex@upi", self.request("GET", "/payment")[1])
+        self.assertIn("₹1 &quot;offer&quot;".encode(), self.request("GET", "/")[1])
+
+    def test_sheet_failure_never_shows_defaults_as_saved(self):
+        self.sheet_error = "down"
+        self.assertEqual(self.admin("get_settings")[0], 502)
+        self.assertEqual(self.request("GET", "/payment")[0], 503)
+        self.assertEqual(self.admin("save_settings", **self.SETTINGS)[0], 502)
+        self.assertEqual(self.request("GET", "/")[0], 200)
+
+    def test_invalid_settings_are_rejected(self):
+        for change in ({"upi": "<script>"}, {"qr": "data:image/png;base64,AAAA"}, {"flagship": {}}, {"upi": ""}):
+            self.assertEqual(self.admin("save_settings", **{**self.SETTINGS, **change})[0], 400, change)
+        self.assertEqual(self.stored, "")
+
+
+if __name__ == "__main__":
+    unittest.main()
