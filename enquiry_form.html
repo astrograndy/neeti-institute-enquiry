@@ -217,7 +217,7 @@ footer p { font-size: .95rem; }
   </div>
 </section>
 {{people}}
-<!--SHOWCASE--><section class="section demo-section" id="trainee-profile" aria-labelledby="trainee-title" hidden>
+<!--SHOWCASE--><section class="section" id="trainee-profile" aria-labelledby="trainee-title">
   <h2 id="trainee-title">Meet our trainees</h2>
   <div class="people">
     <div class="trainee-profile">
@@ -418,7 +418,7 @@ courseSelect.replaceChildren(blank, guidance,
   optionGroup('English & Basic Skills', basics));
 courseSelect.value = '';
 
-// The sample form, lesson and trainees open at #demo, for showing the site to someone.
+// The sample form and lesson open at #demo, for showing the site to someone.
 function updateDemoMode() {
   if (location.hash && location.hash !== '#demo') return;
   const active = location.hash === '#demo';
