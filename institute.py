@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 GUIDANCE = "Help me choose a course"
 REFRESH_SECONDS = 600
 RETRY_SECONDS = 15
-APEX_SITE = "https://neeti-institute-enquiry.onrender.com"
+APEX_SITE = "https://apex-skill-academy.onrender.com"
 BUILTIN = {
     "name": "Apex Skill Academy",
     "headline": "Build practical AI and digital skills",

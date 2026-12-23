@@ -2,7 +2,7 @@
 
 A student enquiry workflow that accepts course questions and records them in Google Sheets for staff follow-up.
 
-**[Open the live demo](https://neeti-institute-enquiry.onrender.com/)** · Please use dummy details when trying the demo. The free host may take a moment to wake up.
+**[Open the live demo](https://apex-skill-academy.onrender.com/)** · Please use dummy details when trying the demo. The free host may take a moment to wake up.
 
 ## How it works
 
