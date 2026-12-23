@@ -470,3 +470,19 @@ test('course, teacher and review lines are split into their parts', () => {
   assert.deepEqual(profile.reviews, [{text: 'Good, clear; I liked it', name: 'Ravi'}, {text: 'Helpful', name: ''}]);
   assert.deepEqual(profile.photos, ['https://x.invalid/a.jpg']);
 });
+
+test('setup asks for every permission and says whether Calendar works', () => {
+  const world = google();
+  const lines = [];
+  let asked = 0;
+  world.context.console = {log: text => lines.push(text)};
+  world.context.ScriptApp.AuthMode = {FULL: 'FULL'};
+  world.context.ScriptApp.requireAllScopes = () => { asked++; };
+  world.context.Calendar.Events.list = () => ({});
+  world.context.setUpInstitute();
+  assert.equal(asked, 1);
+  assert.ok(lines.includes('Calendar is ready.'));
+  world.context.Calendar.Events.list = () => { throw new Error('no permission'); };
+  world.context.setUpInstitute();
+  assert.ok(lines.includes('Calendar is NOT ready: no permission'));
+});
