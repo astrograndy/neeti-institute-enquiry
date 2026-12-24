@@ -382,16 +382,18 @@ function courseCard(title) {
 }
 
 const choices = [
-  ['Middle School', courseGroups[0]], ['High School', courseGroups[1]], ['College / Graduate', courseGroups[2]],
-  ['Working Professional', courseGroups[3]], ['Business Owner', courseGroups[4]],
-  ['English & Basic Skills', []], ['All courses', fullCatalog]
+  ['School', [...courseGroups[0], ...courseGroups[1]], 'School student (Classes 6–12)'],
+  ['College / Graduate', courseGroups[2], learners[2]],
+  ['Working Professional', courseGroups[3], learners[3]],
+  ['Business Owner', courseGroups[4], learners[4]],
+  ['All courses', fullCatalog, '']
 ];
-const controls = choices.map(([name], index) => {
+const controls = choices.map(([name, , learner], index) => {
   const control = document.createElement('button');
   control.type = 'button';
   control.textContent = name;
   control.addEventListener('click', () => {
-    learnerCategory = learners[index] || '';
+    learnerCategory = learner;
     showCourses(index);
   });
   return control;
@@ -399,10 +401,11 @@ const controls = choices.map(([name], index) => {
 function showCourses(selected) {
   controls.forEach((control, index) => control.setAttribute('aria-pressed', String(index === selected)));
   const [, courses] = choices[selected];
-  grid.replaceChildren(...courses.map(courseCard), ...(selected < learners.length ? [] : basicCards), unsureCard);
+  // The English and basic courses have no tab of their own.
+  grid.replaceChildren(...courses.map(courseCard), ...(courses === fullCatalog ? basicCards : []), unsureCard);
 }
 tabs.append(...controls);
-showCourses(2);
+showCourses(1);
 
 // Group the form's long course list in the same way.
 const optionGroup = (name, options) => {
@@ -414,7 +417,7 @@ const optionGroup = (name, options) => {
 const [blank, ...basics] = courseSelect.options;
 const guidance = basics.pop();
 courseSelect.replaceChildren(blank, guidance,
-  ...courseGroups.map((courses, index) => optionGroup(choices[index][0], courses.map(title => new Option(title)))),
+  ...choices.slice(0, -1).map(([name, courses]) => optionGroup(name, courses.map(title => new Option(title)))),
   optionGroup('English & Basic Skills', basics));
 courseSelect.value = '';
 
