@@ -14,7 +14,7 @@ const STORY_TAB = 'Institute Story';
 const STORY_HEADERS = ['Story / कहानी', 'Fill here / यहाँ भरें', 'Example / उदाहरण', 'key (do not change)'];
 // Everything that differs between institutes. The workflow below stays the same for all of them.
 const STORY = [
-  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Sharma Classes'],
+  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Your institute name'],
   ['headline', 'In one line, we help students to / एक लाइन में, हम सिखाते हैं', 'Speak English with confidence'],
   ['about', 'A little more about us / हमारे बारे में थोड़ा और', 'Small batches for school and college students. Ask about a free demo.'],
   ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक: नाम | क्या सीखेंगे | समय | फीस', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
