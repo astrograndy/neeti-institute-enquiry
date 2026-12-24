@@ -297,11 +297,12 @@ test('the student gets one reminder in the last 24 hours', () => {
   world.set('a', 'demo_at', new Date(world.now + 3 * DAY));
   world.run();
   world.after(1);
-  assert.equal(world.to('asha@example.com').length, 1);
+  assert.equal(world.to('asha@example.com').length, 2);
   world.after(1.5);
   world.run();
-  assert.equal(world.to('asha@example.com').length, 2);
-  assert.match(world.to('asha@example.com')[1].body, /meet\.invalid/);
+  assert.equal(world.to('asha@example.com').length, 3);
+  assert.match(world.to('asha@example.com')[2].subject, /^Reminder/);
+  assert.match(world.to('asha@example.com')[2].body, /meet\.invalid/);
 });
 
 test('unusable demo dates are explained in the sheet', () => {
@@ -428,7 +429,7 @@ test('a sales demo never emails the address typed into the form', () => {
   world.set('a', 'demo_status', 'Confirmed');
   world.run();
   assert.equal(world.to('asha@example.com').length, 0);
-  assert.equal(world.to('seller@example.com').length, 2);
+  assert.equal(world.to('seller@example.com').length, 3);
   assert.equal([...world.events.values()][0].attendees[0].email, 'seller@example.com');
   assert.match(world.to('owner@example.com')[0].body, /SALES DEMO MODE/);
 });
@@ -485,4 +486,43 @@ test('setup asks for every permission and says whether Calendar works', () => {
   world.context.Calendar.Events.list = () => { throw new Error('no permission'); };
   world.context.setUpInstitute();
   assert.ok(lines.includes('Calendar is NOT ready: no permission'));
+});
+
+test('booking, moving and cancelling a demo emails the student in the institute name', () => {
+  const world = google();
+  world.enquire('a', {...EMAIL, question: 'Hi\nPreferred learning mode: Online Classes (Google Meet)\nFree demo requested: 2027-01-10 11:00 IST'});
+  world.run();
+  const mail = () => world.to('asha@example.com');
+  world.set('a', 'demo_status', 'Confirmed');
+  world.failEmail = true;
+  assert.throws(() => world.run());
+  assert.doesNotMatch(world.get('a', 'calendar_status'), /^Booked/);
+  world.failEmail = false;
+  world.run();
+  world.run();
+  assert.equal(mail().length, 2);
+  assert.match(mail()[1].subject, /^Your free demo class is confirmed/);
+  assert.match(mail()[1].body, /2027-01-10 11:00 IST[^]*meet\.invalid\/abc/);
+  assert.equal(mail()[1].name, mail()[0].name);
+  assert.equal(world.events.size, 1);
+  world.set('a', 'demo_at', new Date('2027-01-11T11:00:00+05:30'));
+  world.run();
+  assert.match(mail()[2].body, /2027-01-11 11:00 IST[^]*meet\.invalid\/abc/);
+  world.set('a', 'demo_status', 'Cancelled');
+  world.run();
+  world.run();
+  assert.equal(mail().length, 4);
+  assert.match(mail()[3].subject, /cancelled/);
+  assert.doesNotMatch(mail()[3].body, /meet\.invalid/);
+});
+
+test('a demo confirmed for the next day does not also get a reminder at once', () => {
+  const world = google();
+  world.enquire('a', EMAIL);
+  world.run();
+  world.set('a', 'demo_at', new Date(world.now + DAY / 2));
+  world.set('a', 'demo_status', 'Confirmed');
+  world.run();
+  world.run();
+  assert.equal(world.to('asha@example.com').length, 2);
 });
