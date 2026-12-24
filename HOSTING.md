@@ -18,8 +18,8 @@ Add your domain or subdomain in the hosting dashboard. At your DNS provider, add
 
 1. Open the Google Sheet in the account that should own the enquiries. Go to Extensions > Apps Script.
 2. Replace everything in `Code.gs` with the bundled `Code.gs`. Click + next to Files, choose Script, name it `Automation`, and paste in the bundled `Automation.gs`. Save.
-3. Click + next to Services, choose Google Calendar API and click Add.
-4. Choose `setUpInstitute` in the function list at the top and click Run. Google asks for permission the first time. It warns that the app is not verified because you wrote it yourself: choose Advanced, then continue. Setup prepares the Sheet, creates both tokens and starts the 5-minute timer. It is safe to run again.
+3. Open Project Settings and tick `Show "appsscript.json" manifest file in editor`. Replace everything in `appsscript.json` with the bundled `appsscript.json` and save. This turns on Google Calendar and names every permission the scripts need.
+4. Choose `setUpInstitute` in the function list at the top and click Run. Google asks for permission the first time. It warns that the app is not verified because you wrote it yourself: choose Advanced, then continue. Setup prepares the Sheet, creates both tokens and starts the 5-minute timer. The log should end with `Calendar is ready.` It is safe to run again.
 5. Choose Deploy > New deployment > Web app. Set "Execute as" to Me and "Who has access" to Anyone. Deploy and copy the address ending in `/exec`.
 6. Open Project Settings > Script properties. In the website host's private environment settings, set:
    - `NEETI_WEBHOOK_URL` to the `/exec` address

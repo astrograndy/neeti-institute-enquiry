@@ -47,6 +47,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // ---------- One-time setup ----------
 
 function setUpInstitute() {
+  // Google lets people skip single permissions. This asks again until every one is allowed.
+  if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   const workbook = SpreadsheetApp.getActiveSpreadsheet();
   workbook.setSpreadsheetTimeZone(APEX.timezone);
   const sheet = workbook.getSheetByName('Enquiries') || workbook.insertSheet('Enquiries');
@@ -85,6 +87,13 @@ function setUpInstitute() {
   }
   if (typeof Calendar === 'undefined') {
     console.log('Demo bookings are still off. To turn them on, click + next to Services, choose Google Calendar API and click Add.');
+  } else {
+    try {
+      Calendar.Events.list('primary', {maxResults: 1});
+      console.log('Calendar is ready.');
+    } catch (error) {
+      console.log('Calendar is NOT ready: ' + error.message);
+    }
   }
 }
 

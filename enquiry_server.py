@@ -118,7 +118,7 @@ def forward_enquiry(endpoint, token, raw, courses=COURSES):
         preference = body.get("demo_time")
         category = body.get("learner_category", "")
         allowed_categories = (
-            "", "Middle school student (Classes 6–8)", "High school student (Classes 9–12)",
+            "", "School student (Classes 6–12)", "Middle school student (Classes 6–8)", "High school student (Classes 9–12)",
             "College student or recent graduate", "Working professional",
             "Business owner or freelancer", "Not sure yet",
         )
