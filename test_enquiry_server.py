@@ -18,6 +18,7 @@ import institute
 VALID = {
     "student_name": "Test Student", "mobile": "9876543210", "course": "Spoken English",
     "question": "", "learning_mode": "Offline Classroom", "request_id": "test-1",
+    "student_email": "student@example.com",
 }
 
 
@@ -75,13 +76,9 @@ class ServerTest(ServerCase):
         self.assertEqual(self.submit(), 200)
         self.assertEqual(self.sheet.saved[0]["mobile"], "9876543210")
 
-    def test_only_an_online_demo_needs_an_email(self):
-        demo = {"wants_demo": True, "demo_time": "2099-01-01T11:00", "student_email": ""}
-        online, classroom = "Online Classes (Google Meet)", "Offline Classroom"
-        self.assertEqual(self.submit(**demo, learning_mode=online), 400)
-        self.assertEqual(self.submit(**{**demo, "student_email": "a@example.com"}, learning_mode=online), 200)
-        self.assertEqual(self.submit(**demo, learning_mode=classroom), 200)
-        self.assertEqual(self.submit(student_email="", learning_mode=online), 200)
+    def test_email_is_required(self):
+        self.assertEqual(self.submit(student_email=""), 400)
+        self.assertEqual(self.sheet.saved, [])
 
     def test_tracking_parameters_do_not_break_links(self):
         for path in ("/?utm_source=whatsapp", "/?fbclid=1", "/healthz?x=1"):

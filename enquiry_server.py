@@ -151,8 +151,8 @@ def forward_enquiry(endpoint, token, raw, courses=COURSES):
         ):
             return 400, {"ok": False, "message": "Please enter a valid email address."}
         enquiry["student_email"] = student_email
-    elif body.get("wants_demo") is True and body.get("learning_mode") == LEARNING_MODES[0]:
-        return 400, {"ok": False, "message": "Please enter your email. We send the Google Meet link there."}
+    else:
+        return 400, {"ok": False, "message": "Please enter your email address."}
     if body.get("demo_follow_up") == "yes":
         enquiry["demo_follow_up"] = True
 
