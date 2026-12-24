@@ -282,7 +282,7 @@ footer p { font-size: .95rem; }
         </fieldset>
       </div>
       <div class="field"><label for="question"><span id="question-label">Your question</span> <small id="question-optional" hidden>(optional)</small></label><textarea id="question" name="question" rows="3" maxlength="1200" placeholder="For example, batch timings, fees or syllabus"></textarea></div>
-      <div class="field"><label for="student-email">Email <small>(optional)</small></label><input id="student-email" name="student_email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-help"><small id="email-help">We will email you a confirmation and course details.</small></div>
+      <div class="field"><label for="student-email">Email <small id="email-optional">(optional)</small></label><input id="student-email" name="student_email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-help"><small id="email-help">We will email you a confirmation and course details.</small></div>
       <label class="choice" id="follow-up" hidden><input type="checkbox" name="demo_follow_up" value="yes">Email me follow-ups about booking a demo</label>
       <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <button id="send" class="primary" type="submit"><span class="spinner" aria-hidden="true" hidden></span><span id="send-label">Send question</span></button>
@@ -445,10 +445,19 @@ function setIntent(next) {
   document.querySelector('#question-label').textContent = booking ? 'Anything we should know?' : 'Your question';
   document.querySelector('#question-optional').hidden = !booking;
   document.querySelector('#question').required = !booking;
+  updateEmail();
   updateFollowUp();
   if (!button.disabled) label.textContent = sendLabel();
 }
 function sendLabel() { return intent === 'demo' ? 'Request demo' : 'Send question'; }
+function updateEmail() {
+  // An online demo needs an email, because the Google Meet link is sent there.
+  const online = intent === 'demo' && document.querySelector('[name=learning_mode]:checked')?.value.startsWith('Online');
+  email.required = Boolean(online);
+  document.querySelector('#email-optional').hidden = Boolean(online);
+  document.querySelector('#email-help').textContent = online
+    ? 'We will send your Google Meet link to this email.' : 'We will email you a confirmation and course details.';
+}
 function updateFollowUp() {
   // Follow-ups invite people to a demo, so they make sense only for a question sent with an email.
   const row = document.querySelector('#follow-up');
@@ -471,6 +480,7 @@ function setSubmitting(submitting) {
 }
 setIntent('ask');
 email.addEventListener('input', updateFollowUp);
+modes.forEach(mode => mode.addEventListener('change', updateEmail));
 document.querySelectorAll('[data-set-intent]').forEach(control => {
   control.addEventListener('click', () => setIntent(control.dataset.setIntent));
 });
@@ -496,6 +506,7 @@ sampleButton.addEventListener('click', () => {
     if (value && !field.value.trim()) field.value = value;
   }
   status.removeAttribute('data-error');
+  updateEmail();
   status.textContent = 'Sample details added. Review them, then send the form to test.';
 });
 let previousPayload;
