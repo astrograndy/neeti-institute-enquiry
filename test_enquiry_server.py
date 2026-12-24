@@ -18,6 +18,7 @@ import institute
 VALID = {
     "student_name": "Test Student", "mobile": "9876543210", "course": "Spoken English",
     "question": "", "learning_mode": "Offline Classroom", "request_id": "test-1",
+    "student_email": "student@example.com",
 }
 
 
@@ -74,6 +75,10 @@ class ServerTest(ServerCase):
     def test_valid_enquiry_is_saved(self):
         self.assertEqual(self.submit(), 200)
         self.assertEqual(self.sheet.saved[0]["mobile"], "9876543210")
+
+    def test_email_is_required(self):
+        self.assertEqual(self.submit(student_email=""), 400)
+        self.assertEqual(self.sheet.saved, [])
 
     def test_tracking_parameters_do_not_break_links(self):
         for path in ("/?utm_source=whatsapp", "/?fbclid=1", "/healthz?x=1"):
