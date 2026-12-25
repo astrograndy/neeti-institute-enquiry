@@ -7,6 +7,7 @@ return [
     'admin_user' => 'admin',
     'admin_password' => '',
 
+    // 2 and 3 can stay empty. The panel connects Google by itself, under Google account.
     // 2. The Google Apps Script link. It ends in /exec
     'webhook_url' => '',
 

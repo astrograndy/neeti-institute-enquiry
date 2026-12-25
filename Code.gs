@@ -1,5 +1,7 @@
 const ENQUIRY_COLUMNS = ['received_at', 'request_id', 'student_name', 'mobile', 'course', 'question'];
 const SETTINGS_TAB = 'Site Settings';
+const CLIENT = 'CLIENT_';    // Script property of one client website: CLIENT_<its token> = its Sheet
+const NO_SHEET = 'waiting'; // The client has not given a Sheet yet.
 
 function doPost(event) {
   const raw = event && event.postData && event.postData.contents;
@@ -15,14 +17,26 @@ function doPost(event) {
 
   const settings = PropertiesService.getScriptProperties();
   const token = settings.getProperty('WEBHOOK_TOKEN');
-  const sheetId = settings.getProperty('SPREADSHEET_ID');
+  let sheetId = settings.getProperty('SPREADSHEET_ID');
   if (['admin_list', 'admin_update', 'admin_load_settings', 'admin_save_settings'].includes(body.action)) {
     return apexAdminRequest_(body, settings, sheetId);
   }
   if (raw.length > (body.action === 'save_story' ? 200000 : 12000)) return reply_({ok: false, error: 'invalid_body'});
   if (!token || !sheetId) return reply_({ok: false, error: 'setup_required'});
-  if (body.token !== token) return reply_({ok: false, error: 'unauthorized'});
-  if (body.action === 'save_story') return reply_(apexSaveStory_(SpreadsheetApp.openById(sheetId), body.story));
+  if (body.token !== token) {
+    // One script can also serve the websites of clients. Each has its own token and its own Sheet.
+    sheetId = /^[a-f0-9]{32,}$/.test(body.token) ? settings.getProperty(CLIENT + body.token) : null;
+    if (sheetId === null) return reply_({ok: false, error: 'unauthorized'});
+  }
+  if (body.action === 'use_sheet') return reply_(apexUseSheet_(body.token === token ? 'SPREADSHEET_ID' : CLIENT + body.token, body.sheet_id));
+  if (sheetId === NO_SHEET) {
+    return reply_(body.action === 'status' ? {ok: true, status: {account: Session.getEffectiveUser().getEmail(), sheet: ''}} : {ok: false, error: 'sheet_required'});
+  }
+  const panel = {
+    save_story: workbook => apexSaveStory_(workbook, body.story), status: apexStatus_,
+    panel_list: workbook => apexPanelList_(workbook, body), panel_update: workbook => apexPanelUpdate_(workbook, body)
+  }[body.action];
+  if (panel) return reply_(panel(SpreadsheetApp.openById(sheetId)));
 
   if (body.action === 'site_profile') return reply_(apexPublicProfile_(SpreadsheetApp.openById(sheetId)));
 

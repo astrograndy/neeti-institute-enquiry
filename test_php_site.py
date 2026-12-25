@@ -77,6 +77,29 @@ class AdminPanelTest(unittest.TestCase):
         self.assertIn("₹1,25,000", self.get("/courses"))
         self.assertEqual(self.post("save", {"site": site, "version": "new"})[0], 409)
 
+    def test_a_client_copy_has_nothing_of_apex(self):
+        site = self.root.parent / "client"
+        build_php.build(site, client=True)
+        self.assertNotRegex((site / "data" / "default.php").read_text(), r"Apex|Hazaribagh|8002471685|trainee-")
+        self.assertFalse((site / "apex-logo.png").exists())
+
+    def test_own_wording_and_class_type(self):
+        self.sign_in()
+        site = build_php.default_site()
+        site["institute"]["modes"] = "online"
+        site["texts"] = {"band_title": "Come & see {{name}} <b>"}
+        self.assertEqual(self.post("save", {"site": site, "version": "new"})[0], 200)
+        page = self.get("/")
+        self.assertIn("Come &amp; see {{name}} &lt;b&gt;", page)
+        self.assertNotRegex(page, "(?i)in (the|our) classroom")
+        self.assertEqual(page.count('name="learning_mode"'), 1)
+
+    def test_every_editable_sentence_is_on_the_page(self):
+        texts = re.search(r"const TEXTS = \[(.*?)\n\];", (self.root / "lib.php").read_text(), re.S)[1]
+        page = self.get("/")
+        for sentence in re.findall(r"\['.*?', '(.*?)'\]", texts):
+            self.assertEqual(page.count(sentence), 1, sentence)
+
     def test_mistakes_are_named_and_nothing_is_saved(self):
         self.sign_in()
         site = build_php.default_site()

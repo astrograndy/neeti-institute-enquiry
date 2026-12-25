@@ -59,6 +59,13 @@ input[type=color] { width: 4rem; height: 2.9rem; padding: .2rem; border: 1px sol
 .todo button { margin-left: auto; min-height: 2.75rem; }
 .block { border-top: 1px solid var(--line); padding-top: 1.4rem; margin-top: 1.8rem; }
 .block h2 { font-size: 1.25rem; margin-bottom: .4rem; }
+.steps { display: grid; gap: 1.4rem; padding-left: 1.4rem; margin: 1.2rem 0; }
+.steps li::marker { font-weight: 650; }
+.steps p { margin: .2rem 0; }
+.steps input, .steps details { margin: .4rem 0; }
+.steps label { font-weight: 600; }
+.actions a { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: .8rem; }
+.details { white-space: pre-line; overflow-wrap: anywhere; }
 .savebar { position: fixed; inset: auto 0 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6rem; padding: .7rem clamp(1rem, 3vw, 2rem); background: var(--panel); border-top: 1px solid var(--rim); }
 .savebar p { margin: 0 auto 0 0; }
 dialog { width: min(92vw, 34rem); max-height: 85vh; padding: 1.5rem; color: inherit; background: var(--panel); border: 1px solid var(--rim); border-radius: 1.2rem; }
@@ -91,3 +98,5 @@ dialog li { margin: .35rem 0; }
 :root[data-theme="light"] .danger { color: #b3261e; border-color: #b3261e70; }
 :root[data-theme="light"] .todo .no b { color: #8a5200; } :root[data-theme="light"] .todo .yes b { color: #0a6e5b; }
 :root[data-theme="light"] #message { color: #b3261e; }
+.block > summary { font-size: 1.1rem; font-weight: 650; cursor: pointer; min-height: 2.75rem; }
+@media (min-width: 52.01rem) { #sections { max-height: calc(100vh - 11.5rem); overflow-y: auto; } #sections button { padding: .3rem .9rem; } }

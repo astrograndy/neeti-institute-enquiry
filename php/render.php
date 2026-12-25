@@ -153,6 +153,35 @@ function portrait(array $person): string
         . '" loading="lazy"><div><h3>' . e($person['name']) . '</h3><p>' . e($person['about']) . '</p></div></div>';
 }
 
+/** Where classes happen, for the middle of a sentence. */
+function places(array $site): string
+{
+    return ['both' => 'online on Google Meet, or in our classroom', 'online' => 'online on Google Meet', 'classroom' => 'in our classroom'][$site['institute']['modes']];
+}
+
+/** Put the institute's own sentences and class types in place of the usual ones. */
+function reword(string $page, array $site): string
+{
+    $change = [];
+    if ($site['institute']['modes'] !== 'both') {
+        $online = $site['institute']['modes'] === 'online';
+        $change = [
+            TEXTS['courses_line'][1] => 'Learn ' . places($site) . '. Choose a course to book its free demo.',
+            TEXTS['band_line'][1] => 'The demo is free, ' . places($site) . '.',
+            'Join online or in the classroom' => 'Join ' . places($site),
+            '<label class="choice"><input type="radio" name="learning_mode" value="' . ($online ? 'Offline Classroom" disabled>In the classroom' : 'Online Classes (Google Meet)" disabled>Online (Google Meet)') . '</label>' => '',
+            'name="learning_mode" value="' . ($online ? 'Online Classes (Google Meet)"' : 'Offline Classroom"') => 'name="learning_mode" checked value="' . ($online ? 'Online Classes (Google Meet)"' : 'Offline Classroom"'),
+            'Email, calendar and Meet link go out' => $online ? 'Email, calendar and Meet link go out' : 'Email and calendar invitation go out',
+        ];
+    }
+    foreach (TEXTS as $key => [, $usual]) {
+        if (($site['texts'][$key] ?? '') !== '') {
+            $change[$usual] = e($site['texts'][$key]);
+        }
+    }
+    return strtr($page, $change);
+}
+
 function render_home(array $site): string
 {
     $info = $site['institute'];
@@ -193,6 +222,7 @@ function render_home(array $site): string
         $chat = '<a class="chat' . ($mascot ? ' helper' : '') . '" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp" href="'
             . whatsapp($site, "Hi {$info['name']}, I have an enquiry about your courses.") . '" target="_blank" rel="noopener noreferrer">' . $picture . '</a>';
     }
+    $page = reword($page, $site);
     $title = $info['search_title'] ?: "Courses in {$info['city']} | {$info['name']}";
     $pays = $site['payment']['upi'] !== '';
     return finish(strtr($page, [
@@ -202,6 +232,8 @@ function render_home(array $site): string
             . e($course['name']) . '</a></li>', $projects)),
         '<!--FAQS-->' => implode('', array_map(fn($faq) => '<details><summary>' . e($faq['question']) . '</summary><p>' . nl2br(e($faq['answer'])) . '</p></details>', $site['faqs'])),
         '<!--PAY-LINK-->' => $pays ? '<a href="/payment">Pay fees</a>' : '',
+        '<!--SOCIAL-->' => implode(' ', array_map(fn($name) => $info[strtolower($name)]
+            ? '<a href="' . e($info[strtolower($name)]) . '" target="_blank" rel="noopener noreferrer">' . $name . '</a>' : '', ['Instagram', 'Facebook', 'YouTube'])),
         '<!--PAY-->' => $pays ? '<p class="pay">Already joined? <a href="/payment">Pay your course fee</a></p>' : '',
         '<!--WHATSAPP-->' => $chat,
     ]), $site);
@@ -221,7 +253,8 @@ function breadcrumb(array $steps): array
 function where(array $site): string
 {
     $info = $site['institute'];
-    return '<section><h2>Where we teach</h2><p>Learn online on Google Meet, or in our classroom at ' . e($info['address']) . '.</p><p>Call <a href="tel:'
+    $place = places($site) . ($info['modes'] === 'online' ? '' : ' at ' . $info['address']);
+    return '<section><h2>Where we teach</h2><p>Learn ' . e($place) . '.</p><p>Call <a href="tel:'
         . telephone($site) . '">' . e($info['phone']) . '</a> to ask about the next batch.' . ($info['hours'] ? '' : ' Please call before visiting.') . '</p></section>';
 }
 
@@ -237,7 +270,7 @@ function render_course(array $course, array $site): string
     $stage = array_column($site['stages'], null, 'id')[$course['stage']];
     $others = array_filter(stage_courses($site, $course['stage']), fn($other) => $other['id'] !== $course['id']);
     $facts = array_filter(['For' => rtrim($course['audience'] ?: $stage['learner'], '.'), 'Duration' => duration($course), 'Fee' => rupees($course['fee']) . ' for the full course',
-        'Where' => "Online on Google Meet, or in our $city classroom", 'Next batch' => $course['batch']]);
+        'Where' => ucfirst(str_replace('our classroom', "our $city classroom", places($site))), 'Next batch' => $course['batch']]);
     $body = '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/courses">Courses</a></nav><h1>'
         . e($course['name']) . '</h1><p class="goal">' . e($course['goal']) . '</p><dl>'
         . implode('', array_map(fn($name, $value) => "<dt>$name</dt><dd>" . e($value) . '</dd>', array_keys($facts), $facts))
@@ -248,13 +281,14 @@ function render_course(array $course, array $site): string
             '<li><a href="/courses/' . $other['id'] . '">' . e($other['name']) . '</a></li>', $others)) . '</ul>' : '') . '<p><a href="/courses">See all courses</a></p></section>';
     $titles = ["{$course['name']} Course in $city | $institute", "{$course['name']} Course | $institute", "{$course['name']} | $institute"];
     $title = array_values(array_filter($titles, fn($title) => characters($title) <= 65))[0] ?? $titles[2];
-    $about = $course['goal'] . ' ' . duration($course) . ', ' . rupees($course['fee']) . ". Online or in $city.";
+    $about = $course['goal'] . ' ' . duration($course) . ', ' . rupees($course['fee']) . '. ' . ['both' => "Online or in $city.", 'online' => 'Online classes.', 'classroom' => "In $city."][$site['institute']['modes']];
     $about .= characters($about) <= 145 ? ' Book a free demo.' : '';
     $schedule = ['@type' => 'Schedule', 'repeatFrequency' => 'Weekly', 'repeatCount' => max(1, count($course['weeks']))];
     return plain_page(tags($title, $about, $path, $site) . "\n" . json_ld(['@graph' => [
         ['@type' => 'Course', '@id' => address() . $path, 'url' => address() . $path, 'name' => $course['name'], 'description' => $course['goal'],
             'provider' => organisation($site), 'offers' => ['@type' => 'Offer', 'category' => 'Paid', 'price' => (string) $course['fee'], 'priceCurrency' => 'INR'],
-            'hasCourseInstance' => array_map(fn($mode) => ['@type' => 'CourseInstance', 'courseMode' => $mode, 'courseSchedule' => $schedule], ['Online', 'Onsite'])],
+            'hasCourseInstance' => array_map(fn($mode) => ['@type' => 'CourseInstance', 'courseMode' => $mode, 'courseSchedule' => $schedule],
+                ['both' => ['Online', 'Onsite'], 'online' => ['Online'], 'classroom' => ['Onsite']][$site['institute']['modes']])],
         breadcrumb(['Home' => '/', 'Courses' => '/courses', $course['name'] => $path])]]), $body, $site);
 }
 
@@ -262,14 +296,14 @@ function render_courses(array $site): string
 {
     ['name' => $institute, 'city' => $city] = $site['institute'];
     $body = '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a></nav><h1>Courses in ' . e($city)
-        . ' and online</h1><p class="goal">Choose a course to see what you learn, how long it takes and what it costs.</p>';
+        . ($site['institute']['modes'] === 'both' ? ' and online' : '') . '</h1><p class="goal">Choose a course to see what you learn, how long it takes and what it costs.</p>';
     foreach ($site['stages'] as $stage) {
         $items = implode('', array_map(fn($course) => '<article><h3><a href="/courses/' . $course['id'] . '">' . e($course['name']) . '</a></h3><p>'
             . e($course['goal']) . '</p><p class="facts">' . duration($course) . ', ' . rupees($course['fee']) . '</p></article>', stage_courses($site, $stage['id'])));
         $body .= $items ? '<section><h2>' . e($stage['name']) . "</h2>$items</section>" : '';
     }
     $names = array_keys(courses($site));
-    return plain_page(tags("All Courses and Fees in $city | $institute", 'Compare ' . count($names) . " courses with fees and duration. Learn online or in $city. Book a free demo.", '/courses', $site)
+    return plain_page(tags("All Courses and Fees in $city | $institute", 'Compare ' . count($names) . ' courses with fees and duration. Learn ' . places($site) . '. Book a free demo.', '/courses', $site)
         . "\n" . json_ld(['@graph' => [breadcrumb(['Home' => '/', 'Courses' => '/courses'])]]), $body . where($site), $site);
 }
 

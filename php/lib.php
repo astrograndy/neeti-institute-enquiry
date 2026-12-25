@@ -9,6 +9,27 @@ const GUIDANCE = 'Help me choose a course';
 
 $config = (static fn() => require __DIR__ . '/config.php')();
 
+// A Google connection made in the admin panel is used instead of the one in config.php.
+$config = array_replace($config, read_data(DATA . '/connection.php') ?? []);
+
+// Sentences of the home page that can be rewritten: key => [label, the usual words].
+const TEXTS = [
+    'stages_title' => ['Title above the stages', 'Where are you starting from?'],
+    'stages_line' => ['Line under it', 'Choose your stage to see the courses made for it.'],
+    'courses_line' => ['Line under “Courses”', 'Learn online on Google Meet or in our classroom. Choose a course to book its free demo.'],
+    'projects_title' => ['Title above the projects', 'What you can build'],
+    'projects_line' => ['Line under it', 'Projects from our courses, made by you.'],
+    'demo_title' => ['Title above the demo steps', 'How the free demo works'],
+    'step_1' => ['Step 1', 'Tell us which course interests you and when you are free.'],
+    'step_2' => ['Step 2', 'A counsellor contacts you to agree the time.'],
+    'step_3' => ['Step 3', 'Try the class first, then decide about joining.'],
+    'trainees_title' => ['Title above the trainees', 'Meet our trainees'],
+    'contact_title' => ['Title of the contact part', 'Talk to us'],
+    'thanks' => ['Shown after an enquiry', 'A counsellor will call you on the number you gave.'],
+    'band_title' => ['Last big line', 'Try one class before you decide'],
+    'band_line' => ['Line under it', 'The demo is free, online or in the classroom.'],
+];
+
 function e(string $text): string
 {
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE);
@@ -99,16 +120,17 @@ function allowed(string $name, int $each, int $all, int $seconds, bool $count = 
 }
 
 /** Send something to the institute's Google script. Returns its answer, or null if there was none. */
-function google(array $body): ?array
+function google(array $body, ?array $link = null): ?array
 {
     global $config;
-    if ($config['webhook_url'] === '' || !function_exists('curl_init')) {
+    $link ??= $config;
+    if ($link['webhook_url'] === '' || !function_exists('curl_init')) {
         return null;
     }
-    $request = curl_init($config['webhook_url']);
+    $request = curl_init($link['webhook_url']);
     curl_setopt_array($request, [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($body + ['token' => $config['webhook_token']], JSON_UNESCAPED_UNICODE),
+        CURLOPT_POSTFIELDS => json_encode($body + ['token' => $link['webhook_token']], JSON_UNESCAPED_UNICODE),
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
         CURLOPT_FOLLOWLOCATION => true, // Apps Script answers through a redirect.
         CURLOPT_RETURNTRANSFER => true,
@@ -185,6 +207,13 @@ function check_site(mixed $input): array
         }
         return $value;
     };
+    $web = function (array $from, string $key, string $label) use (&$problems) {
+        $value = clean($from[$key] ?? '');
+        if ($value !== '' && !preg_match('#^https://[^\s"\'<>]{4,300}$#D', $value)) {
+            $problems[] = "$label should start with https://";
+        }
+        return $value;
+    };
     $rows = fn(array $from, string $key, int $most) => array_slice(array_values(array_filter($part($from, $key), 'is_array')), 0, $most);
 
     $from = $part($input, 'institute');
@@ -199,6 +228,10 @@ function check_site(mixed $input): array
         'address' => $text($from, 'address', 'Address', 250, true),
         'hours' => $text($from, 'hours', 'Opening hours', 120),
         'refund' => $text($from, 'refund', 'Refund terms', 1200),
+        'modes' => in_array($from['modes'] ?? '', ['online', 'classroom'], true) ? $from['modes'] : 'both',
+        'instagram' => $web($from, 'instagram', 'Instagram link'),
+        'facebook' => $web($from, 'facebook', 'Facebook link'),
+        'youtube' => $web($from, 'youtube', 'YouTube link'),
         'logo' => $file($from, 'logo', 'Logo'),
         'brochure' => $file($from, 'brochure', 'Brochure'),
     ];
@@ -240,10 +273,15 @@ function check_site(mixed $input): array
         'admin_email' => $text($from, 'admin_email', 'Alert email', 254),
         'counsellors' => $text($from, 'counsellors', 'Counsellors', 1000),
         'demo_minutes' => max(15, min(240, (int) ($from['demo_minutes'] ?? 60))),
-        'admission_form' => $file($from, 'admission_form', 'Admission form'),
+        'admission_form' => $web($from, 'admission_form', 'Admission form'),
+        'calendar_id' => $text($from, 'calendar_id', 'Calendar ID', 254),
+        'email_note' => $text($from, 'email_note', 'Line for student emails', 500),
     ];
     if ($email['admin_email'] !== '' && !filter_var($email['admin_email'], FILTER_VALIDATE_EMAIL)) {
         $problems[] = 'Alert email is not a valid email address.';
+    }
+    if ($email['calendar_id'] !== '' && !filter_var($email['calendar_id'], FILTER_VALIDATE_EMAIL)) {
+        $problems[] = 'Calendar ID should look like an email address. Leave it empty for the main calendar.';
     }
 
     $stages = [];
@@ -311,6 +349,10 @@ function check_site(mixed $input): array
     $people = fn(string $key, string $label, bool $photo) => array_map(fn($row) => [
         'name' => $text($row, 'name', "$label name", 80, true), 'about' => $text($row, 'about', "$label description", 300)]
         + ($photo ? ['photo' => $file($row, 'photo', "$label photo")] : []), $rows($input, $key, 24));
+    $texts = [];
+    foreach (TEXTS as $key => [$label]) {
+        $texts[$key] = $text($part($input, 'texts'), $key, $label, 150);
+    }
     $show = [];
     foreach (['flow', 'stages', 'projects', 'trainees', 'teachers', 'reviews'] as $key) {
         $show[$key] = ($part($input, 'show')[$key] ?? null) === true;
@@ -322,6 +364,6 @@ function check_site(mixed $input): array
             'text' => $text($row, 'text', 'Review', 500, true)], $rows($input, 'reviews', 24)),
         'faqs' => array_map(fn($row) => ['question' => $text($row, 'question', 'A question', 150, true),
             'answer' => $text($row, 'answer', 'An answer', 800, true)], $rows($input, 'faqs', 24)),
-        'show' => $show,
+        'texts' => $texts, 'show' => $show,
     ], array_values(array_unique($problems))];
 }

@@ -44,6 +44,9 @@ function version(): string
 function send_story(array $site): string
 {
     $info = $site['institute'];
+    if (str_contains($info['phone'], '00000 00000')) {
+        $info['name'] = ''; // Still the sample details. Without a name, the script keeps student emails waiting.
+    }
     $line = fn($text) => str_replace(['|', "\n"], ['/', ' '], $text);
     $answer = google(['action' => 'save_story', 'story' => [
         'name' => $info['name'], 'headline' => $info['headline'], 'about' => $info['about'], 'phone' => $info['phone'], 'whatsapp' => $info['whatsapp'],
@@ -52,9 +55,100 @@ function send_story(array $site): string
         'courses' => implode("\n", array_map(fn($course) => $line($course['name']) . ' | ' . $line($course['goal']) . ' | ' . duration($course) . ' | '
             . rupees($course['fee']), courses($site))),
         'admin_email' => $site['email']['admin_email'], 'counsellors' => $site['email']['counsellors'],
+        'calendar_id' => $site['email']['calendar_id'], 'email_note' => $site['email']['email_note'],
         'demo_minutes' => (string) $site['email']['demo_minutes'], 'admission_form' => $site['email']['admission_form'],
     ]]);
     return ($answer['ok'] ?? false) === true && isset($answer['saved']) ? 'saved' : ($answer === null ? 'offline' : 'old');
+}
+
+/** The Google script for this website. It already holds the secret that both sides must know. */
+function google_script(): string
+{
+    global $config;
+    if ($config['webhook_token'] === '') {
+        $config['webhook_token'] = bin2hex(random_bytes(24));
+        if (!write_data(DATA . '/connection.php', ['webhook_url' => $config['webhook_url'], 'webhook_token' => $config['webhook_token']])) {
+            refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
+        }
+    }
+    return str_replace('WEBHOOK_TOKEN: apexToken_,', 'WEBHOOK_TOKEN: () => ' . json_encode($config['webhook_token']) . ',', template('google-script'));
+}
+
+/** Ask the Google script about its account, and explain in plain words when that fails. */
+function google_status(array $link): array
+{
+    $answer = google(['action' => 'status'], $link);
+    if (is_array($answer['status'] ?? null)) {
+        return $answer['status'];
+    }
+    refuse($answer === null ? 'Google did not answer. In Apps Script, check that the web app is deployed with “Who has access” set to Anyone.'
+        : (($answer['error'] ?? '') === 'unauthorized' ? 'The secret does not match. Copy the script from step 2 again, or paste the WEBHOOK_TOKEN of your existing script.'
+        : (($answer['error'] ?? '') === 'setup_required' ? 'Run setUpInstitute once in Apps Script, then try again.' : 'Your Google script is an older one. Replace it with the script from step 2 and deploy a new version.')), 502);
+}
+
+function connect(array $body): never
+{
+    global $config;
+    $link = ['webhook_url' => clean($body['url'] ?? ''), 'webhook_token' => clean($body['token'] ?? '') ?: $config['webhook_token']];
+    if (!preg_match('#^https://script\.google\.com/macros/s/[\w-]+/exec$#D', $link['webhook_url'])) {
+        refuse('Paste the web app link from Apps Script. It starts with https://script.google.com/macros/s/ and ends in /exec');
+    }
+    if ($link['webhook_token'] === '') {
+        refuse('Copy the script in step 2 first.');
+    }
+    $status = google_status($link); // Saved only if it works.
+    if (!write_data(DATA . '/connection.php', $link)) {
+        refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
+    }
+    $config = array_replace($config, $link);
+    send_story(site());
+    reply(200, ['ok' => true, 'status' => $status]);
+}
+
+/** The buyer's only Google step: their Sheet link, the email for alerts and, if they like, a calendar. */
+function use_sheet(array $body): never
+{
+    $link = clean($body['sheet'] ?? '');
+    if (!preg_match('#^https://docs\.google\.com/spreadsheets/d/([\w-]{20,100})#', $link, $match)) {
+        refuse('Paste the whole link of the Google Sheet. It starts with https://docs.google.com/spreadsheets/d/');
+    }
+    $site = site();
+    $site['email']['admin_email'] = clean($body['email'] ?? '');
+    $site['email']['calendar_id'] = clean($body['calendar'] ?? '');
+    if (!filter_var($site['email']['admin_email'], FILTER_VALIDATE_EMAIL)) {
+        refuse('Fill in the email address that should get new enquiries.');
+    }
+    if ($site['email']['calendar_id'] !== '' && !filter_var($site['email']['calendar_id'], FILTER_VALIDATE_EMAIL)) {
+        refuse('Calendar ID should look like an email address. Leave it empty if you are not sure.');
+    }
+    $answer = google(['action' => 'use_sheet', 'sheet_id' => $match[1]]);
+    if (($answer['ok'] ?? false) !== true) {
+        $account = $answer['account'] ?? '';
+        refuse(match ($answer['error'] ?? 'none') {
+            'sheet_not_shared' => "The Sheet cannot be changed yet. Share it with $account as Editor, then try again.",
+            'sheet_in_use' => 'Another website already uses this Sheet. Make a new one.',
+            'unexpected_sheet_headers' => 'This Sheet has an Enquiries tab with other headings. Use a new, empty Sheet.',
+            'none' => 'Google did not answer. Try again in a minute.',
+            'unauthorized' => 'This website is not on the list of client websites. Ask the person who sold it to you.',
+            default => 'The Google script is an older one. Ask the person who set it up to install the newest.',
+        }, 502);
+    }
+    if (!write_data(DATA . '/site.php', $site)) {
+        refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
+    }
+    send_story($site);
+    reply(200, ['ok' => true, 'status' => google_status($GLOBALS['config']), 'email' => $site['email'], 'version' => version()]);
+}
+
+/** Pass a request about enquiries on to the Google Sheet, which keeps them. */
+function enquiries(array $request): never
+{
+    $answer = google($request);
+    if (($answer['ok'] ?? false) !== true) {
+        refuse($answer === null ? 'The Google Sheet did not answer. Check the Google account section, then try again.'
+            : (str_starts_with($answer['error'] ?? '', 'invalid_demo') ? 'Choose the demo date and time.' : 'The Google Sheet refused this. Check that it has the newest script.'), 502);
+    }
+    reply(200, $answer);
 }
 
 function upload(): never
@@ -117,7 +211,8 @@ function admin(string $path): never
         if ($path === '/admin') {
             send(200, 'text/html; charset=utf-8', finish(fill(template('admin'), ['key' => $_SESSION['key'], 'name' => e(site()['institute']['name']), 'logo' => logo(site()),
                 'state' => json_encode(['site' => site(), 'version' => version(), 'sample' => read_data(DATA . '/default.php'), 'user' => $config['admin_user'],
-                    'google' => $config['webhook_url'] !== '' && $config['webhook_token'] !== '', 'handed' => is_file(AUTH),
+                    'google' => $config['webhook_url'] !== '' && $config['webhook_token'] !== '', 'handed' => is_file(AUTH), 'link' => $config['webhook_url'],
+                    'texts' => array_map(fn($text) => ['label' => $text[0], 'usual' => $text[1]], TEXTS),
                     'older' => count(glob(DATA . '/older-*.php'))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)]), site()));
         }
         not_found();
@@ -126,6 +221,9 @@ function admin(string $path): never
         upload();
     }
     $body = $path === '/admin/logout' ? [] : body_json(2_000_000);
+    if (!in_array($path, ['/admin/logout', '/admin/password'], true)) {
+        session_write_close(); // A slow answer from Google must not hold up the rest of the panel.
+    }
     switch ($path) {
         case '/admin/logout':
             session_destroy();
@@ -150,6 +248,18 @@ function admin(string $path): never
                 refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
             }
             reply(200, ['ok' => true, 'site' => $site, 'version' => version(), 'emails' => send_story($site)]);
+        case '/admin/script':
+            reply(200, ['ok' => true, 'script' => google_script(), 'manifest' => template('google-manifest')]);
+        case '/admin/connect':
+            connect($body);
+        case '/admin/sheet':
+            use_sheet($body);
+        case '/admin/status':
+            reply(200, ['ok' => true, 'status' => google_status($config)]);
+        case '/admin/enquiries':
+            enquiries(['action' => 'panel_list', 'query' => clean($body['query'] ?? ''), 'offset' => (int) ($body['offset'] ?? 0)]);
+        case '/admin/enquiry':
+            enquiries(['action' => 'panel_update', 'id' => clean($body['id'] ?? ''), 'changes' => is_array($body['changes'] ?? null) ? $body['changes'] : []]);
         case '/admin/undo':
             $older = glob(DATA . '/older-*.php');
             $last = end($older);

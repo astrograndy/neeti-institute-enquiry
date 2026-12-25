@@ -1,7 +1,14 @@
 // The admin panel. Every change stays in this page until "Save and publish".
 const store = document.querySelector('#data');
 const state = JSON.parse(store.textContent);
-let site = state.site;
+let site = whole(state.site);
+// Every wording key exists, so an older backup can still be edited.
+function whole(read) {
+  for (const part of ['institute', 'email']) for (const key of Object.keys(state.sample[part])) read[part][key] ??= state.sample[part][key] && typeof state.sample[part][key] === 'number' ? state.sample[part][key] : '';
+  read.institute.modes ||= 'both';
+  read.texts = Object.fromEntries(Object.keys(state.texts).map(key => [key, read.texts?.[key] || '']));
+  return read;
+}
 let changed = false;
 let current = 'start';
 const editor = document.querySelector('#editor');
@@ -80,6 +87,7 @@ async function smaller(picture, most) {
 }
 
 function file(from, spec, set, id) {
+  // A PDF may also stay in Google Drive.
   const pdf = spec.kind === 'pdf';
   const box = make('div', {className: 'file'});
   const draw = message => {
@@ -100,7 +108,8 @@ function file(from, spec, set, id) {
     }}});
     box.replaceChildren(...[
       from[spec.key] && (pdf ? make('a', {href: from[spec.key], target: '_blank', text: 'Open the current file'}) : make('img', {src: from[spec.key], alt: 'Current picture'})),
-      pick, from[spec.key] && make('button', {type: 'button', text: 'Remove', on: {click: () => { set(''); draw(); }}}),
+      pick, pdf && make('input', {type: 'url', placeholder: 'or paste a Google Drive link', 'aria-label': 'Google Drive link', value: from[spec.key].startsWith('https:') ? from[spec.key] : '', on: {change: event => { set(event.target.value.trim()); draw(); }}}),
+      from[spec.key] && make('button', {type: 'button', text: 'Remove', on: {click: () => { set(''); draw(); }}}),
       message && make('small', {text: message, role: 'status'})].filter(Boolean));
   };
   draw();
@@ -189,16 +198,165 @@ const person = photo => () => [{key: 'name', label: 'Name', hi: 'नाम'}, {k
 const heading = (title, text, hi) => [make('h1', {text: title}), make('p', {text}), hi && make('p', {text: hi, lang: 'hi'})];
 const block = (title, ...content) => make('section', {className: 'block'}, make('h2', {text: title}), ...content);
 
+async function copyText(text, button) {
+  const usual = button.textContent;
+  try { await navigator.clipboard.writeText(text); } catch {
+    const box = make('textarea', {value: text});
+    document.body.append(box);
+    box.select();
+    document.execCommand('copy');
+    box.remove();
+  }
+  button.textContent = 'Copied';
+  setTimeout(() => { button.textContent = usual; }, 2500);
+}
+
+function googleSection() {
+  const facts = make('div', {role: 'status'});
+  const show = status => {
+    accounts.forEach(node => { node.textContent = status.account; });
+    if (!status.sheet) { say('Almost ready. Fill in the two boxes below.'); return; }
+    sheet.value ||= status.sheet_url;
+    facts.replaceChildren(make('ul', {className: 'todo'}, ...[
+    [true, 'Emails are sent from ' + status.account], [true, 'Enquiries are saved in the Sheet “' + status.sheet + '”'],
+    [status.calendar === 'ready', status.calendar === 'ready' ? 'Calendar and Google Meet are ready' : 'Calendar: ' + status.calendar],
+    [status.timer, status.timer ? 'Automatic emails are on' : 'Automatic emails are off. Run setUpInstitute in Apps Script'],
+    [status.emails_left > 0, status.emails_left + ' emails left today']
+  ].map(([good, text]) => make('li', {className: good ? 'yes' : 'no'}, make('b', {text: good ? 'Ready' : 'To do'}), make('span', {text})))),
+    make('div', {className: 'actions'}, /^https:/.test(status.sheet_url) && make('a', {href: status.sheet_url, target: '_blank', text: 'Open the Google Sheet'}),
+      make('a', {href: 'https://drive.google.com', target: '_blank', text: 'Open Google Drive'}), make('a', {href: 'https://calendar.google.com', target: '_blank', text: 'Open Calendar'})));
+  };
+  const say = text => facts.replaceChildren(make('p', {text}));
+  if (state.google) {
+    say('Checking the connection...');
+    send('status').then(result => result.ok ? show(result.status) : say(result.message)).catch(() => say('Could not reach the website.'));
+  } else say('No Google account is connected yet.');
+  const getScript = part => async event => {
+    const button = event.currentTarget;
+    const result = await send('script');
+    if (result.ok) await copyText(result[part], button); else say(result.message);
+  };
+  // The easy way: the script already runs, so the owner only names a Sheet and an email address.
+  const accounts = [make('b'), make('b')];
+  const sheet = make('input', {id: 'sheet-link', type: 'url', placeholder: 'https://docs.google.com/spreadsheets/d/...'});
+  const alerts = make('input', {id: 'sheet-email', type: 'email', value: site.email.admin_email, placeholder: 'you@gmail.com'});
+  const calendar = make('input', {id: 'sheet-calendar', value: site.email.calendar_id, placeholder: 'name@group.calendar.google.com'});
+  const said = make('p', {role: 'status'});
+  const start = make('button', {type: 'button', className: 'primary', text: 'Connect my Sheet', on: {click: () => busy(start, async () => {
+    said.textContent = 'Preparing your Sheet...';
+    const result = await send('sheet', {sheet: sheet.value, email: alerts.value, calendar: calendar.value});
+    said.textContent = result.ok ? 'Connected. New enquiries now go to your Sheet and your email.' : result.message;
+    if (!result.ok) return;
+    Object.assign(site.email, {admin_email: result.email.admin_email, calendar_id: result.email.calendar_id});
+    state.version = result.version;
+    show(result.status);
+  })}});
+  const box = (id, label, hi, control, help) => make('div', {className: 'field full'}, make('label', {htmlFor: id, text: label}), make('span', {text: hi, lang: 'hi'}), control, help);
+  const easy = block('Your Sheet and email', make('ol', {className: 'steps'},
+    make('li', {}, make('b', {text: 'Make a Sheet and share it'}), make('p', {}, 'Open a new Google Sheet, press Share, add ', accounts[0], ' as Editor.'), make('p', {text: 'नई Google Sheet खोलें, Share दबाएँ और ऊपर वाला ईमेल Editor बनाकर जोड़ें।', lang: 'hi'}),
+      make('div', {className: 'actions'}, make('a', {href: 'https://sheets.new', target: '_blank', text: 'Open a new Sheet'}), make('button', {type: 'button', text: 'Copy this email', on: {click: event => copyText(accounts[0].textContent, event.currentTarget)}}))),
+    make('li', {}, make('b', {text: 'Fill in and connect'}), make('div', {className: 'fields'},
+      box('sheet-link', 'Link of your Google Sheet', 'अपनी Google Sheet का लिंक', sheet), box('sheet-email', 'Your email', 'आपकी मेल ID, नई enquiry और छात्रों के जवाब यहाँ आएँगे', alerts),
+      box('sheet-calendar', 'Your calendar, if you want demos in it', 'डेमो अपने कैलेंडर में चाहिए तो उसकी Calendar ID', calendar, make('small', {}, 'Optional. In Google Calendar settings, share the calendar with ', accounts[1], ' with “Make changes to events”, then copy its Calendar ID.'))),
+      make('div', {className: 'actions'}, start), said)));
+  const link = make('input', {id: 'google-link', type: 'url', value: state.link, placeholder: 'https://script.google.com/macros/s/.../exec'});
+  const token = make('input', {id: 'google-token', type: 'password', autocomplete: 'off'});
+  const connect = make('button', {type: 'button', className: 'primary', text: 'Connect and test', on: {click: () => busy(connect, async () => {
+    say('Asking Google...');
+    const result = await send('connect', {url: link.value.trim(), token: token.value.trim()});
+    if (!result.ok) { say(result.message); return; }
+    state.google = true;
+    state.link = link.value.trim();
+    token.value = '';
+    show(result.status);
+  })}});
+  const step = (title, text, hi, ...more) => make('li', {}, make('b', {text: title}), make('p', {text}), make('p', {text: hi, lang: 'hi'}), ...more);
+  return [...heading('Google account', 'Enquiries are saved in a Google Sheet. Confirmations, reminders and demo bookings then happen by themselves.', 'Enquiry आपकी Google Sheet में सेव होगी। ईमेल, रिमाइंडर और डेमो बुकिंग अपने आप होगी।'),
+    facts, state.google && easy,
+    make(state.google ? 'details' : 'section', {className: 'block'}, make(state.google ? 'summary' : 'h2', {text: state.google ? 'Run everything from your own Google account instead' : 'Connect your Google account'}), make('p', {text: 'Google lets only the account owner give this permission, so these steps are done once, signed in to the institute’s own account.'}),
+      make('ol', {className: 'steps'},
+        step('Make a Sheet', 'Open a new Google Sheet in the institute’s account. Choose Extensions, then Apps Script.', 'इंस्टीट्यूट के अकाउंट में नई Google Sheet खोलें, फिर Extensions > Apps Script।', make('a', {href: 'https://sheets.new', target: '_blank', text: 'Open a new Sheet'})),
+        step('Paste the script', 'Remove everything in Code.gs and paste this script. In Project Settings tick “Show appsscript.json”, then paste the settings into that file. Save both.', 'Code.gs में script पेस्ट करें, appsscript.json में settings पेस्ट करें, दोनों सेव करें।',
+          make('div', {className: 'actions'}, make('button', {type: 'button', text: 'Copy the script', on: {click: getScript('script')}}), make('button', {type: 'button', text: 'Copy the settings', on: {click: getScript('manifest')}}))),
+        step('Allow it', 'Choose setUpInstitute at the top, press Run and allow every permission. Google warns that it is not verified, because it is your own script: choose Advanced, then continue.', 'setUpInstitute चुनकर Run दबाएँ और सारी अनुमति दें।'),
+        step('Deploy', 'Choose Deploy, New deployment, Web app. Execute as: Me. Who has access: Anyone. Copy the link that ends in /exec.', 'Deploy > New deployment > Web app। Execute as: Me, Who has access: Anyone। /exec वाला लिंक कॉपी करें।'),
+        step('Paste the link here', 'The website tests it before it is used.', 'लिंक यहाँ डालें, वेबसाइट पहले उसे जाँचेगी।', make('label', {htmlFor: 'google-link', text: 'Web app link'}), link,
+          make('details', {}, make('summary', {text: 'I already have a script running'}), make('label', {htmlFor: 'google-token', text: 'Its WEBHOOK_TOKEN, from Project Settings, Script Properties'}), token),
+          make('div', {className: 'actions'}, connect))))];
+}
+
+function enquiriesSection() {
+  if (!state.google) return [...heading('Enquiries', 'Enquiries are kept in your Google Sheet. Connect a Google account to see them here.'), make('button', {type: 'button', className: 'primary', text: 'Connect a Google account', on: {click: () => open('google')}})];
+  const rows = make('div', {className: 'rows'});
+  const said = make('p', {role: 'status'});
+  const more = make('button', {type: 'button', text: 'Show older ones', hidden: true, on: {click: () => busy(more, () => load(false))}});
+  const search = make('input', {type: 'search', placeholder: 'Name, mobile, email or course', 'aria-label': 'Search enquiries', on: {keydown: event => { if (event.key === 'Enter') load(true); }}});
+  let count = 0;
+  let asked = 0;
+  const enquiry = lead => {
+    const phone = lead.mobile.replace(/\D/g, '').slice(-10);
+    const pick = (id, label, value, options) => {
+      const control = make('select', {id: id + lead.id}, ...[...new Set([value, ...options])].map(option => new Option(option || 'Not set', option)));
+      control.value = value;
+      return [make('div', {className: 'field'}, make('label', {htmlFor: id + lead.id, text: label}), control), control];
+    };
+    const [demoField, demo] = pick('demo-', 'Demo', lead.demo_status, ['', 'Requested', 'Confirmed', 'Attended', 'Missed', 'Cancelled']);
+    const [stateField, follow] = pick('state-', 'Student', lead.follow_up_status, ['', 'New', 'Contacted', 'Enrolled', 'Cold', 'Opted Out']);
+    const before = lead.demo_at.slice(0, 16).replace(' ', 'T');
+    const when = make('input', {id: 'when-' + lead.id, type: 'datetime-local', value: before});
+    const note = make('p', {role: 'status', text: lead.calendar});
+    const side = make('span', {text: [lead.demo_status || lead.follow_up_status, lead.received.slice(0, 10)].filter(Boolean).join(', ')});
+    const save = make('button', {type: 'button', className: 'primary', text: 'Save this student', on: {click: () => busy(save, async () => {
+      if (demo.value === 'Confirmed' && !when.value) { note.textContent = 'Choose the demo date and time.'; return; }
+      const changes = {};
+      if (demo.value !== lead.demo_status) changes.demo_status = demo.value;
+      if (follow.value !== lead.follow_up_status) changes.follow_up_status = follow.value;
+      if (when.value && when.value !== before) changes.demo_at = when.value.replace('T', ' ');
+      if (!Object.keys(changes).length) { note.textContent = 'Nothing was changed.'; return; }
+      note.textContent = 'Saving...';
+      const result = await send('enquiry', {id: lead.id, changes});
+      if (result.ok) {
+        Object.assign(lead, {demo_status: demo.value, follow_up_status: follow.value});
+        side.textContent = [lead.demo_status || lead.follow_up_status, lead.received.slice(0, 10)].filter(Boolean).join(', ');
+      }
+      note.textContent = result.ok ? 'Saved. Emails and the calendar follow within about 5 minutes.' : result.message;
+    })}});
+    return make('details', {className: 'row'}, make('summary', {}, make('b', {text: lead.name}), lead.course, side), make('div', {className: 'inside'},
+      make('p', {className: 'details', text: lead.details}),
+      make('div', {className: 'actions'}, make('a', {href: 'tel:+91' + phone, text: 'Call ' + phone}), make('a', {href: 'https://wa.me/91' + phone, target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp'}),
+        lead.email && make('a', {href: 'mailto:' + lead.email, text: lead.email}), /^https:/.test(lead.meet) && make('a', {href: lead.meet, target: '_blank', rel: 'noopener noreferrer', text: 'Join on Google Meet'})),
+      make('div', {className: 'fields'}, demoField, make('div', {className: 'field'}, make('label', {htmlFor: 'when-' + lead.id, text: 'Demo date and time (IST)'}), when), stateField),
+      make('div', {className: 'actions'}, save), note));
+  };
+  const load = async again => {
+    const mine = ++asked;
+    if (again) { count = 0; rows.replaceChildren(); more.hidden = true; }
+    said.textContent = 'Loading...';
+    const result = await send('enquiries', {query: search.value, offset: count}).catch(() => ({message: 'Could not reach the website.'}));
+    if (mine !== asked) return;
+    said.textContent = result.ok ? '' : result.message;
+    if (!result.ok) return;
+    count += result.rows.length;
+    rows.append(...result.rows.map(enquiry));
+    more.hidden = !result.more;
+    if (!count) said.textContent = search.value ? 'Nothing matches your search.' : 'No enquiries yet. They appear here as soon as a student fills in the form.';
+  };
+  load(true);
+  return [...heading('Enquiries', 'Set a demo to Confirmed with its time, and the student gets the email, calendar invitation and Meet link.', 'Demo को Confirmed करें और समय चुनें, बाकी ईमेल और कैलेंडर अपने आप होगा।'),
+    make('div', {className: 'tools'}, search, make('button', {type: 'button', text: 'Search', on: {click: () => load(true)}})), said, rows, more];
+}
+
 const SECTIONS = {
+  enquiries: ['Enquiries', 'छात्र और डेमो', enquiriesSection],
   start: ['Start here', 'यहाँ से शुरू करें', () => {
     const info = site.institute;
     const jobs = [
-      ['Institute name, phone and address', info.name && info.phone && info.address && info.city, 'institute'],
+      ['Institute name, phone and address', info.name && info.phone && !info.phone.includes('00000 00000') && info.address && info.city, 'institute'],
       ['Your own logo', info.logo && info.logo.startsWith('/uploads/') || info.logo && info.name === 'Apex Skill Academy', 'look'],
       ['Courses with fees: ' + site.courses.filter(course => course.visible).length + ' on the website', site.courses.some(course => course.visible), 'courses'],
       ['UPI ID, so that fees reach you', site.payment.upi && site.payment.upi !== 'demo', 'payment'],
       ['Email for new enquiry alerts', site.email.admin_email, 'email'],
-      ['Google Sheet connection, in config.php', state.google, null],
+      ['Google account: Sheet, Gmail, Calendar and Drive', state.google, 'google'],
       ['Your own admin password', state.handed, 'account']
     ];
     return [...heading('Get your website ready', 'Fill in each part, press Preview, then Save and publish. Nothing changes on the website until you save.', 'हर हिस्सा भरें, Preview देखें, फिर Save and publish दबाएँ। सेव करने तक वेबसाइट पर कुछ नहीं बदलता।'),
@@ -215,6 +373,8 @@ const SECTIONS = {
     {key: 'about', label: 'Short description', hi: 'छोटा परिचय, Google में भी दिखता है', kind: 'area'},
     {key: 'phone', label: 'Phone number', hi: 'फ़ोन नंबर', type: 'tel'}, {key: 'whatsapp', label: 'WhatsApp number', hi: 'WhatsApp नंबर', type: 'tel', help: 'Leave empty to hide the chat button.'},
     {key: 'address', label: 'Address', hi: 'पूरा पता', kind: 'area', rows: 2}, {key: 'hours', label: 'Opening hours', hi: 'खुलने का समय', example: 'Monday to Saturday, 9 AM to 7 PM'},
+    {key: 'modes', label: 'Where are classes held?', hi: 'क्लास कहाँ होती है', kind: 'select', options: () => [['both', 'Online and in the classroom'], ['online', 'Online only'], ['classroom', 'In the classroom only']]},
+    {key: 'instagram', label: 'Instagram link', hi: 'Instagram लिंक', type: 'url'}, {key: 'facebook', label: 'Facebook link', hi: 'Facebook लिंक', type: 'url'}, {key: 'youtube', label: 'YouTube link', hi: 'YouTube लिंक', type: 'url'},
     {key: 'search_title', label: 'Title in Google results', hi: 'Google में दिखने वाला शीर्षक', help: 'Leave empty to use “Courses in your city”.'},
     {key: 'refund', label: 'Cancellation and refund terms', hi: 'कैंसिल और रिफंड के नियम', kind: 'area'}, {key: 'brochure', label: 'Brochure (PDF)', hi: 'ब्रोशर', kind: 'pdf', full: true}])]],
   look: ['Logo and colours', 'लोगो और रंग', () => [...heading('Logo and colours', 'Buttons, links and the mountain picture follow the main colour.'), fields(site.look, [
@@ -258,13 +418,18 @@ const SECTIONS = {
       specs: () => [{key: 'question', label: 'Question', hi: 'सवाल', full: true}, {key: 'answer', label: 'Answer', hi: 'जवाब', kind: 'area'}]});
     return [...heading('Common questions', 'These appear near the end of the home page.'), make('div', {className: 'tools'}, faqs.add), faqs.rows];
   }],
+  texts: ['Page wording', 'पेज की लाइनें', () => [...heading('Page wording', 'Change a line only if you want different words. An empty box keeps the grey words.', 'खाली छोड़ेंगे तो हल्के रंग वाली लाइन ही दिखेगी।'),
+    fields(site.texts, Object.entries(state.texts).map(([key, {label, usual}]) => ({key, label, example: usual, full: true})))]],
   payment: ['Payments', 'UPI', () => [...heading('Payments', 'The website makes a UPI QR code with the fee of the chosen course. Money goes straight to this UPI ID, so check it twice.', 'फीस सीधे इसी UPI ID पर जाएगी, इसलिए दो बार जाँच लें।'), fields(site.payment, [
     {key: 'upi', label: 'UPI ID', hi: 'UPI ID', full: true, example: 'name@bank', help: 'Write demo for a page that takes no money. Leave empty to hide payments. The website cannot see whether money arrived, so check your UPI app.'}])]],
+  google: ['Google account', 'Sheet, Gmail, Calendar, Drive', googleSection],
   email: ['Emails and demos', 'ईमेल और डेमो', () => [...heading('Emails and demos', 'Used by your Google Sheet when it sends alerts, confirmations and reminders.'), fields(site.email, [
     {key: 'admin_email', label: 'Send new enquiry alerts to', hi: 'नई enquiry का अलर्ट किस ईमेल पर', type: 'email'}, {key: 'demo_minutes', label: 'Length of a demo class, in minutes', hi: 'डेमो क्लास कितने मिनट', kind: 'number', min: 15, max: 240},
     {key: 'counsellors', label: 'Counsellors, one per line: name and email', hi: 'काउंसलर, हर लाइन में नाम और ईमेल', kind: 'area'},
+    {key: 'calendar_id', label: 'Calendar for demo classes', hi: 'डेमो किस कैलेंडर में', example: 'name@group.calendar.google.com', help: 'Leave empty for the main calendar. To use another one, copy its Calendar ID from Google Calendar settings.'},
+    {key: 'email_note', label: 'A line added to every student email', hi: 'हर ईमेल में जुड़ने वाली लाइन', kind: 'area', rows: 2, help: 'For example your Instagram, or a Google Drive link to study notes.'},
     {key: 'admission_form', label: 'Link to your admission form', hi: 'एडमिशन फ़ॉर्म का लिंक', full: true, example: 'https://forms.gle/...'}]),
-    !state.google && make('p', {text: 'Google is not connected yet. Fill in webhook_url and webhook_token in config.php on your hosting.'})]],
+    !state.google && make('button', {type: 'button', text: 'Connect a Google account first', on: {click: () => open('google')}})]],
   account: ['Password and backup', 'पासवर्ड और बैकअप', () => {
     const now = make('input', {type: 'password', autocomplete: 'current-password', id: 'old'});
     const next = make('input', {type: 'password', autocomplete: 'new-password', id: 'new'});
@@ -286,7 +451,7 @@ const SECTIONS = {
           try {
             const read = JSON.parse(await event.target.files[0].text());
             if (!Array.isArray(read.courses) || !read.institute || !read.look || !read.show || !read.email || !read.payment) throw new Error();
-            site = read;
+            site = whole(read);
             touch();
             open('start');
           } catch { alert('This is not a backup of this website.'); }
@@ -304,10 +469,10 @@ const SECTIONS = {
 function fresh(keepCourses) {
   if (!confirm('Clear this form for a different institute? The website changes only when you save.')) return;
   const sample = copy(state.sample);
-  site = {...sample,
-    institute: Object.fromEntries(Object.keys(sample.institute).map(key => [key, ''])),
-    look: {...sample.look, mascot: '', share: ''}, payment: {upi: ''}, email: {...sample.email, admin_email: '', counsellors: '', admission_form: ''},
-    courses: keepCourses ? sample.courses : [], teachers: [], trainees: [], reviews: []};
+  site = whole({...sample,
+    institute: {...Object.fromEntries(Object.keys(sample.institute).map(key => [key, ''])), modes: 'both'},
+    look: {...sample.look, mascot: '', share: ''}, payment: {upi: ''}, email: {...sample.email, admin_email: '', counsellors: '', admission_form: ''}, texts: {},
+    courses: keepCourses ? sample.courses : [], teachers: [], trainees: [], reviews: []});
   touch();
   open('institute');
 }
@@ -340,7 +505,7 @@ saveButton.addEventListener('click', () => busy(saveButton, async () => {
   const result = await send('save', {site, version: state.version});
   if (result.problems) { tell('Not saved yet.'); showProblems(result.problems); return; }
   if (!result.ok) { tell(result.message); return; }
-  site = result.site;
+  site = whole(result.site);
   state.version = result.version;
   state.older++;
   changed = false;

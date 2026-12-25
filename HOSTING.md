@@ -18,13 +18,25 @@ Add your domain or subdomain in the hosting dashboard. At your DNS provider, add
 
 This is the version to give to another institute. It runs on shared hosting with PHP 8.1 or newer, cURL and Apache or LiteSpeed. No Python is needed there.
 
-1. Run `python3 build_php.py OUTPUT_FOLDER`.
+1. Run `python3 build_php.py OUTPUT_FOLDER --client`. Without `--client` the copy starts with the Apex details.
 2. Upload everything inside the folder, including the hidden `.htaccess` files, to the main folder of the domain (usually `public_html`). It does not work inside a subfolder.
-3. Fill in `config.php` on the hosting: the admin password, the Google script link and token, and the website address. Never commit or share the filled file.
+3. Fill in `config.php` on the hosting: the admin password and the website address, and the Google link and token if you use the first way below. Never commit or share the filled file.
 4. Open `/check`. Every value should be true.
 5. Sign in at `/admin` and fill in the institute's details, courses and fees. The buyer should then change the password under Password and backup.
 
-Each institute needs its own Google Sheet with the scripts below. Saving in the panel also updates the `Institute Story` tab, so emails use the same details. The panel does not show enquiries; they stay in the Sheet.
+Saving in the panel also updates the `Institute Story` tab of the Sheet, so emails use the same details. The panel shows the enquiries of that Sheet, and confirming a demo there books it.
+
+There are two ways to connect Google:
+
+| | Your script serves the client | The client runs their own script |
+|---|---|---|
+| The client does | Shares a Sheet with your Google account and pastes its link and their email at `/admin` > Google account | Follows the steps at `/admin` > Google account once |
+| You do | Sheet menu Institute > Add a client website, then put your `/exec` link and the token it shows in the client's `config.php` | Nothing |
+| Emails come from | Your address, in the institute's name; answers go to the client | The client's own address |
+| Who can read the enquiries | The client and you, so agree this with them | Only the client |
+| Limits | Google's daily limits for emails and script running time are shared by all clients | Each client has their own |
+
+Remove a client with Institute > Remove a client website. Their Sheet stays theirs.
 
 The panel keeps its changes in the `data` and `uploads` folders. To update the website later, upload the new files but keep the hosting's own `config.php`, `data` and `uploads`. A forgotten password can be reset by deleting `data/auth.php`; the one in `config.php` then works again.
 
