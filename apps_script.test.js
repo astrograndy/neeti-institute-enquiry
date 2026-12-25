@@ -611,3 +611,12 @@ test('one script serves a client website with its own token, Sheet and email', (
   assert.throws(() => world.run(), /Main Sheet/);
   assert.equal(world.to('boss@example.com').length, 2);
 });
+
+test('running setup again rewords the questions of an older story tab and keeps its answers', () => {
+  const world = google();
+  const row = () => world.sheets['Institute Story'].data.find(values => values[3] === 'name');
+  row()[0] = 'Old question';
+  world.context.setUpInstitute();
+  assert.deepEqual([row()[0], row()[1]], ['Our institute is called', 'Sharma Classes']);
+  assert.equal(world.sheets['Institute Story'].data.filter(values => values[3] === 'name').length, 1);
+});

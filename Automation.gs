@@ -11,31 +11,31 @@ const APEX = {
   reservedEmails: 20   // Part of Gmail's daily limit kept back for alerts to the owner.
 };
 const STORY_TAB = 'Institute Story';
-const STORY_HEADERS = ['Story / कहानी', 'Fill here / यहाँ भरें', 'Example / उदाहरण', 'key (do not change)'];
+const STORY_HEADERS = ['Story', 'Fill here', 'Example', 'key (do not change)'];
 // Everything that differs between institutes. The workflow below stays the same for all of them.
 const STORY = [
-  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Your institute name'],
-  ['headline', 'In one line, we help students to / एक लाइन में, हम सिखाते हैं', 'Speak English with confidence'],
-  ['about', 'A little more about us / हमारे बारे में थोड़ा और', 'Small batches for school and college students. Ask about a free demo.'],
-  ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक: नाम | क्या सीखेंगे | समय | फीस', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
-  ['phone', 'Students can call us on / छात्र इस नंबर पर कॉल करें', '98765 43210'],
-  ['whatsapp', 'Our WhatsApp number, if different / WhatsApp नंबर, अगर अलग हो', '98765 43210'],
-  ['address', 'You can visit us at / हमारा पता है', 'Main Road, Ranchi, Jharkhand 834001'],
-  ['hours', 'We are open / हम इस समय खुले रहते हैं', 'Monday to Saturday, 9 AM to 7 PM'],
-  ['teachers', 'Our teachers, one per line: name | experience / हमारे शिक्षक, हर लाइन में एक: नाम | अनुभव', 'Neha Verma | 8 years teaching English'],
-  ['photos', 'Links to photos of our classes, one per line / क्लास की फोटो के लिंक, हर लाइन में एक', 'https://example.com/class.jpg'],
-  ['reviews', 'Real student reviews, with permission, one per line: review | name / छात्रों की असली राय, अनुमति से: राय | नाम', 'I can now speak in interviews | Ravi, 2026 batch'],
-  ['refund', 'Our cancellation and refund terms / कैंसिल और रिफंड के नियम', 'Full refund before the second class.'],
-  ['logo', 'Link to our logo image / लोगो की तस्वीर का लिंक', 'https://example.com/logo.png'],
-  ['admin_email', 'Send new enquiry alerts to / नई एन्क्वायरी का अलर्ट इस Gmail पर भेजें', 'owner@gmail.com'],
-  ['counsellors', 'Our counsellors, one per line with email / हमारे काउंसलर, हर लाइन में एक, ईमेल के साथ', 'Asha asha@gmail.com\nRavi ravi@gmail.com'],
-  ['demo_minutes', 'A free demo class lasts this many minutes / फ्री डेमो क्लास कितने मिनट की है', '60'],
-  ['brochure', 'Link to our brochure / ब्रोशर का लिंक', 'https://example.com/brochure.pdf'],
-  ['fee_link', 'After the demo, students pay here / डेमो के बाद फीस भरने का लिंक', 'https://example.com/pay'],
-  ['admission_form', 'Link to our admission form / एडमिशन फॉर्म का लिंक', 'https://forms.gle/example'],
-  ['calendar_id', 'Calendar for demo classes, if not the main one / डेमो क्लास का कैलेंडर, अगर मुख्य वाला न हो', 'name@group.calendar.google.com'],
-  ['email_note', 'A line added to every student email / छात्रों के हर ईमेल में जुड़ने वाली लाइन', 'Follow us on Instagram: @yourinstitute'],
-  ['demo_student_email', 'SALES DEMO ONLY: send every student email here instead. Empty this before going live / सिर्फ डेमो दिखाने के लिए, असली काम से पहले खाली करें', 'my.test@gmail.com']
+  ['name', 'Our institute is called', 'Your institute name'],
+  ['headline', 'In one line, we help students to', 'Speak English with confidence'],
+  ['about', 'A little more about us', 'Small batches for school and college students. Ask about a free demo.'],
+  ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
+  ['phone', 'Students can call us on', '98765 43210'],
+  ['whatsapp', 'Our WhatsApp number, if different', '98765 43210'],
+  ['address', 'You can visit us at', 'Main Road, Ranchi, Jharkhand 834001'],
+  ['hours', 'We are open', 'Monday to Saturday, 9 AM to 7 PM'],
+  ['teachers', 'Our teachers, one per line: name | experience', 'Neha Verma | 8 years teaching English'],
+  ['photos', 'Links to photos of our classes, one per line', 'https://example.com/class.jpg'],
+  ['reviews', 'Real student reviews, with permission, one per line: review | name', 'I can now speak in interviews | Ravi, 2026 batch'],
+  ['refund', 'Our cancellation and refund terms', 'Full refund before the second class.'],
+  ['logo', 'Link to our logo image', 'https://example.com/logo.png'],
+  ['admin_email', 'Send new enquiry alerts to', 'owner@gmail.com'],
+  ['counsellors', 'Our counsellors, one per line with email', 'Asha asha@gmail.com\nRavi ravi@gmail.com'],
+  ['demo_minutes', 'A free demo class lasts this many minutes', '60'],
+  ['brochure', 'Link to our brochure', 'https://example.com/brochure.pdf'],
+  ['fee_link', 'After the demo, students pay here', 'https://example.com/pay'],
+  ['admission_form', 'Link to our admission form', 'https://forms.gle/example'],
+  ['calendar_id', 'Calendar for demo classes, if not the main one', 'name@group.calendar.google.com'],
+  ['email_note', 'A line added to every student email', 'Follow us on Instagram: @yourinstitute'],
+  ['demo_student_email', 'SALES DEMO ONLY: send every student email here instead. Empty this before going live', 'my.test@gmail.com']
 ];
 const STORY_REQUIRED = ['name', 'courses', 'phone'];
 const APEX_COLUMNS = [...ENQUIRY_COLUMNS, 'follow_up_status', 'assigned_to', 'next_follow_up', 'owner_alert',
@@ -154,10 +154,12 @@ function apexUseSheet_(key, id) {
 /** Create the story tab, or add lines that are missing. Answers already given are never changed. */
 function apexStoryTab_(workbook) {
   const sheet = workbook.getSheetByName(STORY_TAB) || workbook.insertSheet(STORY_TAB);
-  if (!sheet.getLastRow()) sheet.appendRow(STORY_HEADERS);
+  sheet.getRange(1, 1, 1, STORY_HEADERS.length).setValues([STORY_HEADERS]);
   const known = apexAdminRows_(sheet, 4).map(row => row[3]);
   for (const [key, sentence, example] of STORY) {
-    if (!known.includes(key)) sheet.appendRow([sentence, '', apexAdminLiteral_(example), key]);
+    const row = known.indexOf(key) + 2;
+    if (row < 2) sheet.appendRow([sentence, '', apexAdminLiteral_(example), key]);
+    else sheet.getRange(row, 1).setValue(sentence); // The question may have been reworded.
   }
   sheet.setFrozenRows(1);
   // Plain text, so phone numbers keep their zeros and plus signs.
