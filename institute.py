@@ -7,7 +7,7 @@ from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from syllabus import SYLLABUS
+from syllabus import SYLLABUS, slug
 
 GUIDANCE = "Help me choose a course"
 REFRESH_SECONDS = 600
@@ -45,10 +45,37 @@ COURSE_PLANS = {
     "Computer Basics": ("2 months", "₹1,999"),
     "IELTS / Communication Skills": ("2 months", "₹5,999"),
 }
+# What visitors practise in each course, as shown on its card and page.
+COURSE_PRACTICE = {
+    "Computer Applications & Digital Basics": ["Format a document", "Build a spreadsheet", "Organise files in a shared folder"],
+    "Creative Coding with Scratch": ["Build a Scratch animation", "Use loops and conditions", "Make a short interactive game"],
+    "AI for School Projects": ["Turn a topic into research questions", "Check AI answers against sources", "Present your findings"],
+    "Digital Safety for Students": ["Spot suspicious links", "Create safer passwords", "Recognise misleading AI content"],
+    "AI for Study & School Projects": ["Make a revision quiz", "Check sources", "Prepare an original presentation"],
+    "Python for Beginners": ["Write a script with variables", "Use loops and functions", "Build a short quiz"],
+    "Prompt Engineering Fundamentals": ["Write a prompt with context", "Compare two outputs", "Check claims against evidence"],
+    "Excel & Google Sheets Essentials": ["Write spreadsheet formulas", "Build a chart", "Summarise a table"],
+    "Website Building with AI & No-Code": ["Design a landing page", "Add an enquiry form", "Test it on a phone"],
+    "AI Automation & Workflow Builder": ["Capture leads with a form", "Connect Sheets and email", "Stop reminders after booking"],
+    "Prompt Engineering & AI Productivity": ["Build a prompt library", "Draft a short report", "Check AI output before sharing"],
+    "Data Analytics with Excel, SQL & Power BI": ["Clean a dataset", "Query it with SQL", "Build a Power BI dashboard"],
+    "Python for Automation": ["Read a spreadsheet with Python", "Clean data", "Generate a report"],
+    "AI for Career Launch": ["Build a portfolio page", "Tailor a CV", "Practise a mock interview"],
+    "AI Tools for Office Productivity": ["Summarise meeting notes", "Draft work emails", "Verify outputs before sharing"],
+    "Excel, Power Query & Reporting Automation": ["Import data with Power Query", "Clean recurring reports", "Refresh a dashboard"],
+    "AI Automation for Office Teams": ["Map a team process", "Automate an approval", "Log and test the results"],
+    "AI Chatbots & Knowledge Assistants": ["Prepare a source library", "Test an FAQ assistant", "Route unanswered questions"],
+    "AI Content Creation & Digital Marketing": ["Plan a content calendar", "Draft campaign assets", "Review copy for accuracy"],
+    "No-Code Automation for Small Business": ["Capture enquiries", "Set up staff alerts", "Track follow-ups"],
+    "AI for Marketing & Content": ["Define a target audience", "Draft a campaign", "Measure responses"],
+    "Website & Lead Capture Setup": ["Build a landing page", "Connect a lead form", "Test enquiry delivery"],
+    "Customer Support Chatbots": ["Write customer FAQs", "Design a handoff", "Test sample conversations"],
+    "Business Dashboards with Google Sheets": ["Organise business data", "Build a KPI dashboard", "Share a weekly report"],
+}
 BUILTIN = {
     "name": "Apex Skill Academy",
     "headline": "Build practical AI and digital skills",
-    "about": "Explore courses for school, college, and work. Ask about a free demo or speak with a counsellor.",
+    "about": "AI, computer and spoken English courses in Hazaribagh, Jharkhand, and online. Book a free demo or speak with a counsellor.",
     "courses": ["Spoken English", "Personality Development", "Interview Preparation", "Computer Basics",
                 "IELTS / Communication Skills"],
     # The same descriptions as the course brochure.
@@ -151,11 +178,12 @@ class Institute:
             Thread(target=refresh, daemon=True).start()
 
 
-def course_card(course):
+def course_card(course, linked=False):
     name, about = escape(course["name"]), escape(course.get("about", ""))
+    title = f'<a href="/courses/{slug(course["name"])}">{name}</a>' if linked else name
     facts = "".join(f"<dt>{label}</dt><dd>{escape(course[key])}</dd>"
                     for key, label in (("duration", "Duration"), ("fee", "Fee")) if course.get(key))
-    return (f'<article class="course-card"><h3>{name}</h3>{f"<p>{about}</p>" if about else ""}'
+    return (f'<article class="course-card"><h3>{title}</h3>{f"<p>{about}</p>" if about else ""}'
             f'{f"<dl>{facts}</dl>" if facts else ""}'
             f'<button type="button" data-intent="demo" data-course="{name}" aria-label="Book a free demo of {name}">'
             'Book free demo</button></article>')
@@ -184,13 +212,7 @@ def fill_page(page, profile, showcase):
     """Put the institute's details into a page. Without the showcase, Apex-only content is removed."""
     name, about, phone, address, logo = (escape(profile[key]) for key in ("name", "about", "phone", "address", "logo"))
     headline = escape(profile["headline"]) or name
-    meta = [f'<meta name="description" content="{about}">',
-            '<meta property="og:type" content="website">',
-            f'<meta property="og:title" content="{name}: {headline}">',
-            f'<meta property="og:description" content="{about}">']
-    if logo:
-        meta += [f'<meta property="og:image" content="{logo if logo.startswith("https:") else APEX_SITE + logo}">',
-                 f'<link rel="icon" href="{logo}">']
+    icon = f'<link rel="icon" href="{"/favicon.png" if showcase else logo}">' if logo else ""
     tel = re.sub(r"[^0-9+]", "", profile["phone"])
     contact = [f'<dt>Call</dt><dd><a href="tel:{tel}">{phone}</a></dd>']
     if profile["hours"]:
@@ -204,9 +226,9 @@ def fill_page(page, profile, showcase):
     if GUIDANCE not in courses:
         courses.append(GUIDANCE)
     values = {
-        "name": name, "headline": headline, "about": about, "meta": "\n".join(meta), "phone": phone,
+        "name": name, "headline": headline, "about": about, "icon": icon, "phone": phone,
         "contact": "<dl>" + "".join(f"<div>{item}</div>" for item in contact) + "</dl>",
-        "course_cards": "\n    ".join(course_card(course) for course in profile["course_details"]),
+        "course_cards": "\n    ".join(course_card(course, linked=showcase) for course in profile["course_details"]),
         "people": people_section(profile),
         "refund": (f'<details><summary>What are the cancellation and refund terms?</summary><p>{escape(profile["refund"])}</p></details>'
                    if profile["refund"] else ""),
@@ -215,7 +237,8 @@ def fill_page(page, profile, showcase):
         "hide_settings": "" if showcase else " hidden",
         # "<" is escaped so that no text can close the script element.
         "plans": json.dumps(
-            {name: [*plan, [topic for topic, _ in SYLLABUS[name]["weeks"]]] for name, plan in COURSE_PLANS.items()}, ensure_ascii=False).replace("<", "\\u003c"),
+            {name: [*plan, [topic for topic, _ in SYLLABUS[name]["weeks"]], COURSE_PRACTICE.get(name, [])]
+             for name, plan in COURSE_PLANS.items()}, ensure_ascii=False).replace("<", "\\u003c"),
     }
     if not showcase:
         page = re.sub(r"<!--SHOWCASE-->.*?<!--/SHOWCASE-->", "", page, flags=re.S)

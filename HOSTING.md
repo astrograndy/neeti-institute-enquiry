@@ -58,6 +58,7 @@ Five wrong passwords block a visitor from `/admin` for 15 minutes. Website setti
 
 - `enquiry_form.html` and `apex-logo.png` contain the site design and branding. The trainee portraits and workflow artwork are embedded in the HTML.
 - `syllabus.txt` holds the weekly syllabus of every Apex course; `syllabus.py` and `syllabus.html` show it after a student reports a payment. The number of weeks must match the duration in `COURSE_PLANS` in `institute.py`.
+- `seo.py` and `course.html` make the course pages, search tags, `/sitemap.xml` and `/robots.txt`. Set `SITE_URL` to your own domain once it works, and `GOOGLE_SITE_VERIFICATION` to the code from Google Search Console.
 - `payment.html` shows the UPI QR code at `/payment` when `UPI_ID` is set. Set `UPI_ID=demo` for a page that takes no money. `qrcode.js` draws the code (MIT licence, Kazuhiko Arase).
 - `enquiry_server.py`, `institute.py`, `apex_admin.py`, and `apex_admin.html` serve the website and owner panel.
 - `Code.gs` saves enquiries and serves the admin panel. `Automation.gs` sends emails and books demos. Both run inside Google Apps Script.
