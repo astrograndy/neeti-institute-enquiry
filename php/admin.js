@@ -28,7 +28,7 @@ function make(tag, options = {}, ...children) {
 
 async function send(action, body) {
   const form = body instanceof FormData;
-  const response = await fetch('/admin/' + action, {method: 'POST', body: form ? body : JSON.stringify(body || {}),
+  const response = await fetch(store.dataset.base + '/' + action, {method: 'POST', body: form ? body : JSON.stringify(body || {}),
     headers: {'X-Admin-Key': store.dataset.key, ...(form ? {} : {'Content-Type': 'application/json'})}});
   return response.json().catch(() => ({ok: false, message: 'The website gave no answer. Try again.'}));
 }

@@ -12,6 +12,18 @@ if ($path === '/healthz') {
     reply(200, ['ok' => true]);
 }
 
+// Inside the program the panel is always /admin, whatever address this website chose for it.
+$asked = strtolower($path);
+if ($asked === admin_base() || str_starts_with($asked, admin_base() . '/')) {
+    if ($path !== $asked) {
+        header('Location: ' . admin_base(), true, 302);
+        exit;
+    }
+    $path = '/admin' . substr($path, strlen(admin_base()));
+} elseif ($path === '/admin' || str_starts_with($path, '/admin/')) {
+    not_found();
+}
+
 /** Google Sheets shows text that starts like a formula as text, instead of running it. */
 function safe(string $text): string
 {
@@ -179,7 +191,7 @@ if ($path === '/syllabus') {
     }
 }
 if ($path === '/robots.txt') {
-    send(200, 'text/plain; charset=utf-8', "User-agent: *\nDisallow: /admin\n\nSitemap: " . address() . "/sitemap.xml\n");
+    send(200, 'text/plain; charset=utf-8', "User-agent: *\nDisallow: " . (admin_base() === '/admin' ? '/admin' : '') . "\n\nSitemap: " . address() . "/sitemap.xml\n");
 }
 if ($path === '/sitemap.xml') {
     send(200, 'application/xml; charset=utf-8', sitemap($site));

@@ -6,6 +6,7 @@ if (getenv('RENDER') && filter_var($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '', FILT
 }
 $value = fn(string $name) => trim((string) getenv($name));
 return [
+    'admin_path' => $value('ADMIN_PATH') ?: 'admin',
     'admin_user' => $value('ADMIN_USER') ?: 'admin',
     'admin_password' => $value('ADMIN_PASSWORD'),
     'webhook_url' => $value('NEETI_WEBHOOK_URL'),

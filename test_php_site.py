@@ -17,6 +17,8 @@ import build_php
 
 @unittest.skipUnless(shutil.which("php"), "PHP is not installed")
 class AdminPanelTest(unittest.TestCase):
+    base = "/admin"
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -43,7 +45,7 @@ class AdminPanelTest(unittest.TestCase):
             return response.read().decode()
 
     def post(self, action, body):
-        request = Request(f"http://127.0.0.1:{self.port}/admin/{action}", json.dumps(body).encode(), {"X-Admin-Key": self.key})
+        request = Request(f"http://127.0.0.1:{self.port}{self.base}/{action}", json.dumps(body).encode(), {"X-Admin-Key": self.key})
         try:
             with self.open(request) as response:
                 return response.status, json.loads(response.read())
@@ -90,6 +92,19 @@ class AdminPanelTest(unittest.TestCase):
             if file.is_file():
                 self.assertNotIn(b"onrender", file.read_bytes(), file)
         self.assertNotIn("keep_in_sheet", (self.root / "config.php").read_text())
+
+    def test_the_panel_can_have_another_address(self):
+        config = self.root / "config.php"
+        config.write_text(config.read_text().replace("'admin_path' => 'admin'", "'admin_path' => 'office'"))
+        for path in ("/admin", "/admin/save"):
+            with self.assertRaises(HTTPError):
+                self.get(path)
+        page = self.get("/Office")
+        self.assertIn('data-base="/office"', page)
+        self.key = re.search(r'data-key="(\w+)"', page)[1]
+        self.base = "/office"
+        self.assertEqual(self.post("login", {"user": "admin", "password": "first-password"})[0], 200)
+        self.assertIn('id="sections"', self.get("/office"))
 
     def test_own_wording_and_class_type(self):
         self.sign_in()
