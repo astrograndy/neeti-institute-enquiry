@@ -77,7 +77,7 @@ def build(output, client=False, render=False):
     button = re.search(r'<button type="button" id="courses-button".*?</button>', fill_page("{{courses_nav}}", BUILTIN, True))[0]
     course = (SOURCE / "course.html").read_text(encoding="utf-8")
     templates = {
-        "home": app.FORM.read_text(encoding="utf-8"), "payment": app.PAYMENT_PAGE.read_text(encoding="utf-8"),
+        "home": re.sub(r' data-flagship-\w+="[^"]*"', "", app.FORM.read_text(encoding="utf-8")), "payment": app.PAYMENT_PAGE.read_text(encoding="utf-8"),
         "syllabus": (SOURCE / "syllabus.html").read_text(encoding="utf-8"), "courses-button": button,
         "course": course.replace('<link rel="icon" href="/favicon.png">\n', "").replace('<img src="{{logo}}" alt="">', "{{logo}}"),
         **{page.stem: page.read_text(encoding="utf-8") for page in (SOURCE / "php" / "templates").glob("*.html")},

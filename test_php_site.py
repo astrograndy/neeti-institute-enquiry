@@ -82,6 +82,8 @@ class AdminPanelTest(unittest.TestCase):
         build_php.build(site, client=True)
         self.assertNotRegex((site / "data" / "default.php").read_text(), r"Apex|Hazaribagh|8002471685|trainee-")
         self.assertFalse((site / "apex-logo.png").exists())
+        for file in [*site.glob("*.php"), *site.glob("*.js"), *site.glob("templates/*.php")]:
+            self.assertNotRegex(file.read_text(), r"Apex Skill|Hazaribagh|8002471685", file)
 
     def test_hosting_copies_do_not_need_render(self):
         for file in self.root.rglob("*"):
