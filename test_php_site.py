@@ -52,7 +52,7 @@ class AdminPanelTest(unittest.TestCase):
 
     def sign_in(self, password="first-password"):
         self.key = re.search(r'data-key="(\w+)"', self.get("/admin"))[1]
-        status, _ = self.post("login", {"user": "admin", "password": password})
+        status, _ = self.post("login", {"user": "Admin", "password": password})
         self.key = re.search(r'data-key="(\w+)"', self.get("/admin"))[1]
         return status
 
