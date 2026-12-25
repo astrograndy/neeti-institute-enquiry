@@ -1,0 +1,6 @@
+# Uploaded files are only ever pictures and PDFs.
+<FilesMatch "\.(php\d?|phtml|phar|html?|svg)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</FilesMatch>

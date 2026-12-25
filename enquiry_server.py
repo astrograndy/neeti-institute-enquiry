@@ -282,7 +282,8 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         page = fill_page(FORM.read_text(encoding="utf-8"), profile, showcase=not institute.from_sheet)
         page = page.replace("<!--WHATSAPP-->", chat).replace("<!--HEAD-->", seo.home_head(profile, institute.from_sheet))
         page = page.replace("<!--COURSE-LINKS-->", seo.course_links()).replace("<!--PATHS-->", seo.paths())
-        page = page.replace("<!--PROJECTS-->", seo.projects())
+        page = page.replace("<!--PROJECTS-->", seo.projects()).replace("<!--TRAINEES-->", seo.trainees())
+        page = page.replace("<!--FAQS-->", seo.faqs()).replace("<!--CATALOGUE-->", seo.catalogue())
         if payment_upi() or (self.server.admin.enabled and settings["payments_enabled"]):
             page = page.replace("<!--PAY-LINK-->", '<a href="/payment">Pay fees</a>')
             page = page.replace("<!--PAY-->", '<p class="pay">Already joined? <a href="/payment">Pay your course fee</a></p>')

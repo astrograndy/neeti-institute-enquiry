@@ -58,8 +58,11 @@ class Sheet {
   getMaxRows() { return 1000; }
   setFrozenRows() {}
   getRange(...position) { return new Range(this, ...position); }
+  hideSheet() {}
   appendRow(row) { this.getRange(this.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
 }
+
+const CLIENT_SHEET = 'client-sheet-0123456789abcdef';
 
 function google() {
   const world = {now: Date.parse('2027-01-04T10:00:00+05:30'), quota: 100, emails: [], events: new Map(), triggers: [],
@@ -69,19 +72,28 @@ function google() {
     static [Symbol.hasInstance](value) { return Object.prototype.toString.call(value) === '[object Date]'; }
   }
   const workbook = {
-    getId: () => 'sheet-id', getUrl: () => 'https://sheet.invalid', setSpreadsheetTimeZone() {},
+    getId: () => 'sheet-id', getName: () => 'My sheet', getUrl: () => 'https://sheet.invalid', setSpreadsheetTimeZone() {},
     getSpreadsheetTimeZone: () => 'Asia/Kolkata',
     getSheetByName: name => world.sheets[name] || null,
     insertSheet: name => (world.sheets[name] = new Sheet(name))
+  };
+  // A second Sheet that a client shared with this account.
+  world.clientSheets = {};
+  const clientBook = {...workbook, getName: () => 'Client sheet', getOwner: () => ({getEmail: () => 'client@example.com'}),
+    getSheetByName: name => world.clientSheets[name] || null, insertSheet: name => (world.clientSheets[name] = new Sheet(name))};
+  const open = id => {
+    if (id === CLIENT_SHEET) return clientBook;
+    if (id !== 'sheet-id') throw new Error('You do not have permission');
+    return workbook;
   };
   const lock = {tryLock: () => true, waitLock() {}, releaseLock() {}};
   const validation = {requireValueInList: () => validation, build: () => null};
   const context = vm.createContext({
     Date: Clock, console: {log() {}},
-    SpreadsheetApp: {openById: () => workbook, getActiveSpreadsheet: () => workbook, flush() {}, newDataValidation: () => validation},
+    SpreadsheetApp: {openById: id => open(id), getActiveSpreadsheet: () => workbook, flush() {}, newDataValidation: () => validation},
     LockService: {getScriptLock: () => lock, getUserLock: () => lock},
     PropertiesService: {getScriptProperties: () => ({
-      getProperty: key => world.properties[key] ?? null, setProperty: (key, value) => { world.properties[key] = value; }
+      getProperty: key => world.properties[key] ?? null, setProperty: (key, value) => { world.properties[key] = value; }, getProperties: () => ({...world.properties})
     })},
     ContentService: {MimeType: {JSON: 'json'}, createTextOutput: text => ({setMimeType: () => text})},
     Session: {getEffectiveUser: () => ({getEmail: () => 'owner@example.com'})},
@@ -99,7 +111,9 @@ function google() {
       }
     },
     Calendar: {Events: {
-      insert: (event, _calendar, options) => {
+      list: calendar => { world.calendar = calendar; },
+      insert: (event, calendar, options) => {
+        world.calendar = calendar;
         if (world.events.has(event.id)) throw new Error('The requested identifier already exists.');
         assert.match(event.id, /^[a-v0-9]{5,}$/);
         assert.equal(options.conferenceDataVersion, 1);
@@ -525,4 +539,100 @@ test('a demo confirmed for the next day does not also get a reminder at once', (
   world.run();
   world.run();
   assert.equal(world.to('asha@example.com').length, 2);
+});
+
+test('the admin panel can update the story, but only with the token and never the sales demo address', () => {
+  const world = google();
+  const post = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify(body)}}));
+  const story = {name: 'New Name', courses: 'Tally | Accounts | 2 months | ₹3,000', demo_student_email: 'x@example.com', other: 'x', phone: '+91 90000 00000'};
+  assert.equal(post({action: 'save_story', token: 'wrong', story}).ok, false);
+  const result = post({action: 'save_story', token: world.context.PropertiesService.getScriptProperties().getProperty('WEBHOOK_TOKEN'), story});
+  assert.deepEqual([...result.saved].sort(), ['courses', 'name', 'phone']);
+  world.sheets['Institute Story'].data = world.sheets['Institute Story'].data.filter(row => row[3] !== 'calendar_id');
+  post({action: 'save_story', token: world.properties.WEBHOOK_TOKEN, story: {calendar_id: 'team@example.com', email_note: 'Follow us'}});
+  const value = key => String(world.sheets['Institute Story'].data.find(row => row[3] === key)[1]).replace(/^'/, '');
+  assert.equal(value('name'), 'New Name');
+  assert.equal(value('phone'), '+91 90000 00000');
+  assert.equal(value('demo_student_email'), '');
+});
+
+test('the admin panel sees this Google account and can run a demo from start to finish', () => {
+  const world = google();
+  const post = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify({token: world.properties.WEBHOOK_TOKEN, ...body})}}));
+  world.story({calendar_id: 'team@example.com', email_note: 'Follow us on Instagram'});
+  assert.deepEqual(post({action: 'status'}).status, {account: 'owner@example.com', sheet: 'My sheet', sheet_url: 'https://sheet.invalid', calendar: 'ready', emails_left: 100, timer: true});
+  assert.equal(post({action: 'panel_list', token: 'wrong'}).ok, false);
+  world.enquire('a', EMAIL);
+  world.enquire('b');
+  world.run();
+  const list = post({action: 'panel_list'});
+  assert.deepEqual(list.rows.map(row => row.id), ['b', 'a']);
+  assert.equal(list.rows[1].email, 'asha@example.com');
+  assert.equal(post({action: 'panel_list', query: 'asha@'}).rows.length, 1);
+  assert.equal(post({action: 'panel_update', id: 'a', changes: {demo_status: 'Free'}}).ok, false);
+  assert.equal(post({action: 'panel_update', id: 'a', changes: {demo_at: 'soon'}}).ok, false);
+  assert.equal(post({action: 'panel_update', id: 'zzz', changes: {}}).ok, false);
+  assert.equal(post({action: 'panel_update', id: 'a', changes: {demo_status: 'Confirmed', demo_at: '2027-01-10 11:00', mobile: '1'}}).ok, true);
+  world.run();
+  assert.equal(world.calendar, 'team@example.com');
+  assert.equal(world.get('a', 'calendar_status'), 'Booked 2027-01-10 11:00');
+  assert.equal(world.get('a', 'mobile').replace(/^'/, ''), '9876543210');
+  assert.match(world.to('asha@example.com').at(-1).body, /Follow us on Instagram/);
+  assert.match(post({action: 'panel_list'}).rows[1].meet, /meet/);
+});
+
+test('one script serves a client website with its own token, Sheet and email', () => {
+  const world = google();
+  const token = 'c'.repeat(64);
+  world.properties['CLIENT_' + token] = 'waiting';
+  const post = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify({token, ...body})}}));
+  const lead = {request_id: 'c1', student_name: 'Ravi', mobile: '9876543211', course: 'Maths', question: 'Hi', student_email: 'ravi@example.com'};
+  assert.equal(post({token: 'd'.repeat(64), action: 'status'}).error, 'unauthorized');
+  assert.equal(post({token: 'constructor', action: 'status'}).error, 'unauthorized');
+  assert.deepEqual(post({action: 'status'}).status, {account: 'owner@example.com', sheet: ''});
+  assert.equal(post(lead).error, 'sheet_required');
+  assert.equal(post({action: 'use_sheet', sheet_id: 'x'}).error, 'invalid_sheet');
+  assert.equal(post({action: 'use_sheet', sheet_id: 'not-shared-0123456789abcdef'}).error, 'sheet_not_shared');
+  world.properties.SPREADSHEET_ID = CLIENT_SHEET;
+  assert.equal(post({action: 'use_sheet', sheet_id: CLIENT_SHEET}).error, 'sheet_in_use');
+  world.properties.SPREADSHEET_ID = 'sheet-id';
+  assert.equal(post({action: 'use_sheet', sheet_id: CLIENT_SHEET}).status.sheet, 'Client sheet');
+  assert.equal(post({action: 'save_story', story: {name: 'Sunrise', courses: 'Maths', phone: '90000 11111', address: 'Ranchi', admin_email: 'boss@example.com'}}).ok, true);
+  world.enquire('own', EMAIL);
+  assert.equal(post(lead).ok, true);
+  assert.deepEqual(post({action: 'panel_list'}).rows.map(row => row.id), ['c1']);
+  world.run();
+  assert.equal(world.to('boss@example.com').length, 1);
+  assert.equal(world.to('ravi@example.com')[0].name, 'Sunrise');
+  assert.equal(world.to('ravi@example.com')[0].replyTo, 'boss@example.com');
+  assert.equal(world.to('asha@example.com')[0].name, 'Sharma Classes');
+  assert.ok(world.to('owner@example.com').every(message => !message.body.includes('Ravi')));
+  world.properties.SPREADSHEET_ID = 'deleted-sheet'; // A broken Sheet stops only its own website.
+  assert.equal(post({...lead, request_id: 'c2'}).ok, true);
+  assert.throws(() => world.run(), /Main Sheet/);
+  assert.equal(world.to('boss@example.com').length, 2);
+});
+
+test('running setup again rewords the questions of an older story tab and keeps its answers', () => {
+  const world = google();
+  const row = () => world.sheets['Institute Story'].data.find(values => values[3] === 'name');
+  row()[0] = 'Old question';
+  world.context.setUpInstitute();
+  assert.deepEqual([row()[0], row()[1]], ['Our institute is called', 'Sharma Classes']);
+  assert.equal(world.sheets['Institute Story'].data.filter(values => values[3] === 'name').length, 1);
+});
+
+test('the Sheet keeps website details and pictures for hosting without a disk', () => {
+  const world = google();
+  const post = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify({token: world.properties.WEBHOOK_TOKEN, ...body})}}));
+  assert.deepEqual(post({action: 'store_get', name: 'site'}), {ok: true, text: null});
+  const long = '{"a":"' + '=+₹'.repeat(40000) + '"}';
+  assert.equal(post({action: 'store_put', name: 'site', text: long}).ok, true);
+  assert.equal(post({action: 'store_put', name: 'file-ab12.png', text: '+/='}).ok, true);
+  assert.equal(post({action: 'store_get', name: 'site'}).text, long);
+  assert.equal(post({action: 'store_put', name: 'site', text: '{}'}).ok, true);
+  assert.equal(post({action: 'store_get', name: 'site'}).text, '{}');
+  assert.equal(post({action: 'store_get', name: 'file-ab12.png'}).text, '+/=');
+  assert.equal(post({action: 'store_put', name: '../x', text: 'a'}).ok, false);
+  assert.equal(post({action: 'store_get', name: 'auth', token: 'no'}).ok, false);
 });

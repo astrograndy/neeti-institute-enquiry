@@ -184,10 +184,9 @@ class ServerTest(ServerCase):
 
     def test_every_course_on_the_page_is_accepted(self):
         html = app.FORM.read_text(encoding="utf-8")
-        basic = institute.BUILTIN["courses"]
-        groups = re.search(r"const courseGroups = \[(.*?)\n\];", html, re.S)[1]
+        listed = [course for stage in json.loads(seo.catalogue())["stages"] for course in stage["courses"]]
         guidance = re.search(r'data-intent="ask" data-course="(.*?)"', html)[1]
-        self.assertEqual({*basic, *re.findall(r"'(.*?)'", groups), guidance}, app.COURSES)
+        self.assertEqual({*listed, guidance}, app.COURSES)
 
     def test_formulas_are_stored_as_text(self):
         self.assertEqual(self.submit(student_name="=1+1", question="@SUM(A1)"), 200)

@@ -1,43 +1,45 @@
 /* The light theme. The pages are dark by themselves; theme.js switches this on. */
+:root { --brand: #0b4f9e; --brand-dark: #083f80; --brand-mid: #14508f; --brand-deep: #0d2f55; --brand-night: #0a2645; --brand-bright: #0b63ce; --brand-link: #0b57b5; --accent: #f0a63a; }
+:root[data-only] .theme { display: none; }
 .theme { flex: none; width: 2.75rem; padding: 0; border-color: transparent; background: none; box-shadow: none; }
 .theme svg { width: 1.3rem; height: 1.3rem; }
 .theme .moon { display: none; }
 :root[data-theme="light"] .theme .sun { display: none; }
 :root[data-theme="light"] .theme .moon { display: block; }
-:root[data-theme="light"] { color-scheme: light; color: #0d2137; background: #fff; --text: #46586b; --rim: #c9d6e4; --line: #dbe5ef; --glass: #fff; --focus: #0b63ce; --blue: #0b63ce; --green: #0d8a72; --violet: #6d4fd0; }
-:root[data-theme="light"] body { background: linear-gradient(#e9f2fd, #fff 44rem) no-repeat #fff; }
-:root[data-theme="light"] a { color: #0b57b5; }
+:root[data-theme="light"] { color-scheme: light; color: #0d2137; background: #fff; --text: #46586b; --rim: #c9d6e4; --line: #dbe5ef; --glass: #fff; --focus: var(--brand-bright); --blue: var(--brand-bright); --green: #0d8a72; --violet: #6d4fd0; }
+:root[data-theme="light"] body { background: linear-gradient(color-mix(in srgb, var(--brand) 8%, #fff), #fff 44rem) no-repeat #fff; }
+:root[data-theme="light"] a { color: var(--brand-link); }
 :root[data-theme="light"] b, :root[data-theme="light"] .weeks b, :root[data-theme="light"] .ticket strong { color: #0d2137; }
-:root[data-theme="light"] button, :root[data-theme="light"] .button, :root[data-theme="light"] .chat { color: #0d2f55; border-color: #a9c3e0; background: #fff; box-shadow: none; }
-:root[data-theme="light"] button:hover:not(:disabled), :root[data-theme="light"] .button:hover { background: #eaf3fd; }
-:root[data-theme="light"] .primary, :root[data-theme="light"] .primary:hover:not(:disabled) { color: #fff; background: #0b4f9e; border-color: #0b4f9e; }
+:root[data-theme="light"] button, :root[data-theme="light"] .button, :root[data-theme="light"] .chat { color: var(--brand-deep); border-color: color-mix(in srgb, var(--brand) 36%, #fff); background: #fff; box-shadow: none; }
+:root[data-theme="light"] button:hover:not(:disabled), :root[data-theme="light"] .button:hover { background: color-mix(in srgb, var(--brand) 8%, #fff); }
+:root[data-theme="light"] .primary, :root[data-theme="light"] .primary:hover:not(:disabled) { color: #fff; background: var(--brand); border-color: var(--brand); }
 :root[data-theme="light"] .site-nav { background: #fffffff5; box-shadow: 0 8px 26px #12304f1f; }
 :root[data-theme="light"] .site-links a:not(.button) { color: #29425c; }
-:root[data-theme="light"] .site-links .button { color: #fff; background: #0b4f9e; border-color: #0b4f9e; }
+:root[data-theme="light"] .site-links .button { color: #fff; background: var(--brand); border-color: var(--brand); }
 :root[data-theme="light"] #menu-button, :root[data-theme="light"] #menu-button:hover:not(:disabled) { color: #0d2137; background: none; }
 :root[data-theme="light"] #menu { background: #fff; box-shadow: 0 18px 45px #12304f30; }
 :root[data-theme="light"] #menu a { color: #0d2137; }
-:root[data-theme="light"] #menu a:hover { background: #eaf3fd; }
+:root[data-theme="light"] #menu a:hover { background: color-mix(in srgb, var(--brand) 8%, #fff); }
 :root[data-theme="light"] .ticket { box-shadow: 0 16px 42px #12304f1f; }
 :root[data-theme="light"] .ticket h2 { border-bottom-color: #c9d6e4; }
 :root[data-theme="light"] .ticket::before, :root[data-theme="light"] .ticket::after { background: #eaf2fc; }
-:root[data-theme="light"] .ticket li::before { color: #fff; background: #0b4f9e !important; }
+:root[data-theme="light"] .ticket li::before { color: #fff; background: var(--brand) !important; }
 :root[data-theme="light"] .course-card { background: #fff; box-shadow: 0 6px 20px #12304f12; }
-:root[data-theme="light"] .course-card button { color: #fff; background: #0b4f9e; border-color: #0b4f9e; }
-:root[data-theme="light"] .course-card button:hover:not(:disabled) { background: #083f80; }
-:root[data-theme="light"] .course-card.unsure { background: #f6f9fd; border-color: #a9c3e0; box-shadow: none; }
-:root[data-theme="light"] .course-card.unsure button { color: #0d2f55; background: #fff; border-color: #a9c3e0; }
+:root[data-theme="light"] .course-card button { color: #fff; background: var(--brand); border-color: var(--brand); }
+:root[data-theme="light"] .course-card button:hover:not(:disabled) { background: var(--brand-dark); }
+:root[data-theme="light"] .course-card.unsure { background: #f6f9fd; border-color: color-mix(in srgb, var(--brand) 36%, #fff); box-shadow: none; }
+:root[data-theme="light"] .course-card.unsure button { color: var(--brand-deep); background: #fff; border-color: color-mix(in srgb, var(--brand) 36%, #fff); }
 :root[data-theme="light"] .category-tabs button { background: #fff; border-color: var(--rim); }
-:root[data-theme="light"] .category-tabs button[aria-pressed="true"] { color: #fff; background: #0d2f55; border-color: #0d2f55; }
+:root[data-theme="light"] .category-tabs button[aria-pressed="true"] { color: #fff; background: var(--brand-deep); border-color: var(--brand-deep); }
 :root[data-theme="light"] .panel { box-shadow: 0 16px 42px #12304f1f; }
 :root[data-theme="light"] .intent { background: #edf3fa; }
 :root[data-theme="light"] .intent button { color: #29425c; background: none; border-color: transparent; }
-:root[data-theme="light"] .intent button[aria-pressed="true"] { color: #fff; background: #0d2f55; }
+:root[data-theme="light"] .intent button[aria-pressed="true"] { color: #fff; background: var(--brand-deep); }
 :root[data-theme="light"] input:not([type=checkbox],[type=radio]), :root[data-theme="light"] select, :root[data-theme="light"] textarea { background: #fff; border-color: #8ba3bb; }
 :root[data-theme="light"] ::placeholder { color: #66798d; }
 :root[data-theme="light"] .choice { background: #fff; }
-:root[data-theme="light"] .choice:has(:checked) { border-color: #0b63ce; background: #eef5fe; }
-:root[data-theme="light"] input[type=checkbox], :root[data-theme="light"] input[type=radio] { accent-color: #0b63ce; }
+:root[data-theme="light"] .choice:has(:checked) { border-color: var(--brand-bright); background: #eef5fe; }
+:root[data-theme="light"] input[type=checkbox], :root[data-theme="light"] input[type=radio] { accent-color: var(--brand-bright); }
 :root[data-theme="light"] .trainee-profile img { border-color: #c9d6e4; }
 :root[data-theme="light"] #status[data-error] { color: #b3261e; }
 :root[data-theme="light"] .success { border-color: #0d8a72; }
@@ -57,14 +59,14 @@
 :root[data-theme="light"] .goal { color: #46586b; }
 :root[data-theme="light"] ol.plan { border-left-color: #b9d2ef; }
 :root[data-theme="light"] ol.plan li::before { color: #0a6e5b; }
-:root[data-theme="light"] ol.plan li::after { background: #0b63ce; }
-:root[data-theme="light"] .end button { color: #fff; background: #0b4f9e; border-color: #0b4f9e; }
+:root[data-theme="light"] ol.plan li::after { background: var(--brand-bright); }
+:root[data-theme="light"] .end button { color: #fff; background: var(--brand); border-color: var(--brand); }
 :root[data-theme="light"] .theme, :root[data-theme="light"] .theme:hover:not(:disabled) { color: #0d2137; background: none; border-color: transparent; }
 @media print { .theme { display: none !important; } }
 :root[data-theme="light"] .brand { color: #0d2137; }
 :root[data-theme="light"] .course-card h3 a, :root[data-theme="light"] .crumbs span { color: #0d2137; }
 :root[data-theme="light"] article:not(.course-card) { border-color: #dbe5ef; }
-:root[data-theme="light"] { --sky: #e6f1fd; --hill: #0b4f9e; --hill-far: #a9cbee; }
+:root[data-theme="light"] { --sky: color-mix(in srgb, var(--brand) 9%, #fff); --hill: var(--brand); --hill-far: color-mix(in srgb, var(--brand) 34%, #fff); }
 :root[data-theme="light"] #courses-button, :root[data-theme="light"] #courses-button:hover:not(:disabled) { color: #29425c; background: none; border-color: transparent; }
 :root[data-theme="light"] #mega { background: #fff; box-shadow: 0 18px 45px #12304f30; }
 :root[data-theme="light"] .ridge strong { color: #0d2137; }

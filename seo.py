@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from institute import APEX_SITE, COURSE_PLANS, COURSE_PRACTICE
+from institute import APEX_SITE, COURSE_PLANS, COURSE_PRACTICE, FAQS, TRAINEES
 from syllabus import SYLLABUS, slug
 
 PAGE = Path(__file__).with_name("course.html")
@@ -31,6 +31,20 @@ GROUPS = [
         "Spoken English", "Personality Development", "Interview Preparation", "Computer Basics",
         "IELTS / Communication Skills"]),
 ]
+# The tabs of the home page: name, what the form saves about the visitor, whether it has a tab, and its groups above.
+STAGES = [
+    ("School", "School student (Classes 6–12)", True, (0, 1)),
+    ("College / Graduate", "College student or recent graduate", True, (2,)),
+    ("Working Professional", "Working professional", True, (3,)),
+    ("Business Owner", "Business owner or freelancer", True, (4,)),
+    ("English & Basic Skills", "", False, (5,)),
+]
+INTERMEDIATE = {
+    "Data Analytics with Excel, SQL & Power BI", "Python for Automation", "Excel, Power Query & Reporting Automation",
+    "AI Automation for Office Teams", "AI Chatbots & Knowledge Assistants", "Business Dashboards with Google Sheets"}
+FEATURED_PROJECTS = (
+    "AI Automation & Workflow Builder", "Creative Coding with Scratch", "Excel, Power Query & Reporting Automation",
+    "Business Dashboards with Google Sheets")
 COURSE_SLUGS = {slug(course): course for course in SYLLABUS}
 
 
@@ -119,10 +133,33 @@ def paths():
 
 
 def projects():
-    chosen = ("AI Automation & Workflow Builder", "Creative Coding with Scratch", "Excel, Power Query & Reporting Automation",
-              "Business Dashboards with Google Sheets")
     return "".join(f'<li><span>{escape(SYLLABUS[course]["project"])}</span><a href="/courses/{slug(course)}">{escape(course)}</a></li>'
-                   for course in chosen)
+                   for course in FEATURED_PROJECTS)
+
+
+def audience(course):
+    group, people, _ = next(entry for entry in GROUPS if course in entry[2])
+    return "" if group == GROUPS[-1][0] else f"{people}, {'intermediate' if course in INTERMEDIATE else 'beginner'} level."
+
+
+def catalogue():
+    """The stages and courses that the home page's script shows. "<" is escaped so that no text can close the script."""
+    courses = {name: {
+        "id": slug(name), "duration": duration, "fee": fee, "length": len(SYLLABUS[name]["weeks"]), "goal": SYLLABUS[name]["goal"],
+        "points": COURSE_PRACTICE.get(name, []), "weeks": [topic for topic, _ in SYLLABUS[name]["weeks"]],
+        "audience": audience(name), "batch": ""} for name, (duration, fee) in COURSE_PLANS.items()}
+    stages = [{"name": name, "learner": learner, "tab": tab, "courses": [course for group in groups for course in GROUPS[group][2]]}
+              for name, learner, tab, groups in STAGES]
+    return json.dumps({"stages": stages, "courses": courses}, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def faqs():
+    return "".join(f"<details><summary>{escape(question)}</summary><p>{escape(answer)}</p></details>" for question, answer in FAQS)
+
+
+def trainees():
+    return "".join(f'<div class="trainee-profile"><img src="{photo}" width="280" height="360" alt="Portrait of {escape(name)}" loading="lazy">'
+                   f"<div><h3>{escape(name)}</h3><p>{escape(about)}</p></div></div>" for photo, name, about in TRAINEES)
 
 
 def course_title(course):

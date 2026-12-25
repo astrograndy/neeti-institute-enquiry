@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin | {{name}}</title>
+<link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">{{logo}}<span>{{name}}</span></div>
+  <a href="/" target="_blank">View website</a>
+  <button type="button" class="theme" aria-label="Use dark theme"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></button>
+  <button type="button" id="logout">Sign out</button>
+</header>
+<div class="layout">
+  <nav id="sections" aria-label="Settings"></nav>
+  <main id="editor" tabindex="-1"></main>
+</div>
+<div class="savebar" id="savebar">
+  <p id="state" role="status"></p>
+  <button type="button" id="preview">Preview</button>
+  <button type="button" class="primary" id="save">Save and publish</button>
+</div>
+<dialog id="problems" aria-labelledby="problems-title"><h2 id="problems-title">Fix these first</h2><ul></ul><form method="dialog"><button class="primary">OK</button></form></dialog>
+<dialog id="look" aria-labelledby="look-title">
+  <div class="look-head"><h2 id="look-title">Preview, not saved yet</h2>
+    <button type="button" data-size="phone">Phone</button><button type="button" data-size="wide">Computer</button><form method="dialog"><button>Close</button></form></div>
+  <iframe title="Preview of the home page" sandbox="allow-scripts"></iframe>
+</dialog>
+<script type="application/json" id="data" data-key="{{key}}">{{state}}</script>
+<script src="/admin.js"></script>
+</body>
+</html>

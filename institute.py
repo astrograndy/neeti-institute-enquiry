@@ -7,8 +7,6 @@ from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from syllabus import SYLLABUS, slug
-
 GUIDANCE = "Help me choose a course"
 REFRESH_SECONDS = 600
 RETRY_SECONDS = 15
@@ -72,6 +70,22 @@ COURSE_PRACTICE = {
     "Customer Support Chatbots": ["Write customer FAQs", "Design a handoff", "Test sample conversations"],
     "Business Dashboards with Google Sheets": ["Organise business data", "Build a KPI dashboard", "Share a weekly report"],
 }
+# (question, answer)
+FAQS = [
+    ("Can I join as a beginner?",
+     "Tell us what you already know when you ask or book. Your counsellor will suggest a course at the right level."),
+    ("Does the demo class cost anything?",
+     "No. The demo is free, and booking one does not commit you to joining."),
+    ("How do I find out the fees?",
+     "Fees that are fixed are shown with the course. Your counsellor will confirm the fee, what it includes, and the cancellation and refund terms before you pay."),
+    ("How do I change my demo time?",
+     "Call or message us with your name, course and current slot. We will confirm the next available time.")
+]
+# (photo, name, about)
+TRAINEES = [
+    ("/trainee-1.webp", "Pawan Kumar Gupta", "AI Automation & Workflow Design. Learning interests include prompt engineering, AI productivity, and IELTS preparation"),
+    ("/trainee-2.webp", "Abhishek Kumar", "Computer Applications & Digital Basics. Learning focus: documents, spreadsheets, and everyday computer skills")
+]
 BUILTIN = {
     "name": "Apex Skill Academy",
     "headline": "Build practical AI and digital skills",
@@ -178,12 +192,11 @@ class Institute:
             Thread(target=refresh, daemon=True).start()
 
 
-def course_card(course, linked=False):
+def course_card(course):
     name, about = escape(course["name"]), escape(course.get("about", ""))
-    title = f'<a href="/courses/{slug(course["name"])}">{name}</a>' if linked else name
     facts = "".join(f"<dt>{label}</dt><dd>{escape(course[key])}</dd>"
                     for key, label in (("duration", "Duration"), ("fee", "Fee")) if course.get(key))
-    return (f'<article class="course-card"><h3>{title}</h3>{f"<p>{about}</p>" if about else ""}'
+    return (f'<article class="course-card"><h3>{name}</h3>{f"<p>{about}</p>" if about else ""}'
             f'{f"<dl>{facts}</dl>" if facts else ""}'
             f'<button type="button" data-intent="demo" data-course="{name}" aria-label="Book a free demo of {name}">'
             'Book free demo</button></article>')
@@ -233,19 +246,17 @@ def fill_page(page, profile, showcase):
                         if showcase else '<a href="#courses">Courses</a>'),
         "icon": icon, "phone": phone,
         "contact": "<dl>" + "".join(f"<div>{item}</div>" for item in contact) + "</dl>",
-        "course_cards": "\n    ".join(course_card(course, linked=showcase) for course in profile["course_details"]),
+        "course_cards": "\n    ".join(course_card(course) for course in profile["course_details"]) if not showcase else "",
         "people": people_section(profile),
         "refund": (f'<details><summary>What are the cancellation and refund terms?</summary><p>{escape(profile["refund"])}</p></details>'
                    if profile["refund"] else ""),
         "logo": f'<img src="{logo}" alt="" width="60" height="60">' if logo else "",
         "courses": "".join(f"<option>{escape(course)}</option>" for course in courses),
         "hide_settings": "" if showcase else " hidden",
-        # "<" is escaped so that no text can close the script element.
-        "plans": json.dumps(
-            {name: [*plan, [topic for topic, _ in SYLLABUS[name]["weeks"]], COURSE_PRACTICE.get(name, [])]
-             for name, plan in COURSE_PLANS.items()}, ensure_ascii=False).replace("<", "\\u003c"),
+        "brochure": "/apex-skill-academy-course-brochure.pdf",
+        "flow_note": 'You build a system like this in <a href="/courses/ai-automation-workflow-builder">AI Automation &amp; Workflow Builder</a>.',
     }
     if not showcase:
-        page = re.sub(r"<!--SHOWCASE-->.*?<!--/SHOWCASE-->", "", page, flags=re.S)
+        page = re.sub(r"<!--SHOWCASE[^>]*-->.*?<!--/SHOWCASE-->", "", page, flags=re.S)
     # One pass, so an answer that itself contains {{...}} is never filled in again.
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], page)

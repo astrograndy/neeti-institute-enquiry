@@ -1,64 +1,15 @@
 <?php
-// The Apex website for ordinary PHP hosting. build_php.py makes the pages; the rules here match enquiry_server.py.
+// The institute website for ordinary PHP hosting. The form rules match enquiry_server.py.
 declare(strict_types=1);
 
-const HOME = 'https://apex-skill-academy.onrender.com'; // The address in the built pages, replaced below by your own.
+require __DIR__ . '/lib.php';
+require __DIR__ . '/render.php';
+
 const LEARNING_MODES = ['Online Classes (Google Meet)', 'Offline Classroom', 'Not decided yet'];
-const CATEGORIES = ['', 'School student (Classes 6–12)', 'Middle school student (Classes 6–8)', 'High school student (Classes 9–12)',
-    'College student or recent graduate', 'Working professional', 'Business owner or freelancer', 'Not sure yet'];
 
-$config = (static fn() => require __DIR__ . '/config.php')();
-$courses = (static fn() => require __DIR__ . '/pages/courses.php')();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$post = $_SERVER['REQUEST_METHOD'] === 'POST';
-
-function send(int $status, string $type, string $body): never
-{
-    http_response_code($status);
-    header('Content-Type: ' . $type);
-    header('Cache-Control: no-store');
-    header('X-Content-Type-Options: nosniff');
-    header('X-Frame-Options: DENY');
-    echo $body;
-    exit;
-}
-
-function reply(int $status, array $result): never
-{
-    send($status, 'application/json', json_encode($result, JSON_UNESCAPED_SLASHES));
-}
-
-function refuse(string $message, int $status = 400): never
-{
-    reply($status, ['ok' => false, 'message' => $message]);
-}
-
-function not_found(): never
-{
-    send(404, 'text/html; charset=utf-8', '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" '
-        . 'content="width=device-width,initial-scale=1"><title>Page not found</title><p>This page does not exist. '
-        . '<a href="/">Go to the home page</a></p></html>');
-}
-
-/** Send a built page. Its first line only stops the file from being opened directly. */
-function page(string $name, string $type = 'text/html; charset=utf-8', array $changes = []): never
-{
-    global $config;
-    $file = __DIR__ . '/pages/' . $name . '.php';
-    if (!is_file($file)) {
-        not_found();
-    }
-    $site = rtrim(trim($config['site_url']), '/');
-    if ($site === '' && preg_match('/^[a-z0-9.-]+(:\d+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')) {
-        $site = 'https://' . $_SERVER['HTTP_HOST'];
-    }
-    $body = explode("\n", file_get_contents($file), 2)[1];
-    send(200, $type, strtr($body, [HOME => $site] + $changes));
-}
-
-function clean(mixed $value): string
-{
-    return is_string($value) ? preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $value) : '';
+if ($path === '/healthz') {
+    reply(200, ['ok' => true]);
 }
 
 /** Google Sheets shows text that starts like a formula as text, instead of running it. */
@@ -67,50 +18,12 @@ function safe(string $text): string
     return $text !== '' && str_contains('=+-@', $text[0]) ? "'" . $text : $text;
 }
 
-function characters(string $text): int
-{
-    return preg_match_all('/./su', $text);
-}
-
-/** Five submissions a minute from one visitor, thirty in all. */
-function allowed(): bool
-{
-    $file = @fopen(sys_get_temp_dir() . '/apex-' . md5(__DIR__) . '.json', 'c+');
-    if (!$file || !flock($file, LOCK_EX)) {
-        return true; // Better an unlimited form than one that refuses every student.
-    }
-    $now = time();
-    $client = md5($_SERVER['REMOTE_ADDR'] ?? '');
-    $recent = array_values(array_filter(json_decode(stream_get_contents($file) ?: '[]', true) ?: [], fn($entry) => $entry[0] > $now - 60));
-    $allowed = count($recent) < 30 && count(array_filter($recent, fn($entry) => $entry[1] === $client)) < 5;
-    if ($allowed) {
-        $recent[] = [$now, $client];
-    }
-    ftruncate($file, 0);
-    rewind($file);
-    fwrite($file, json_encode($recent));
-    fclose($file);
-    return $allowed;
-}
-
 function save(array $enquiry, mixed $id): void
 {
-    global $config;
     if (!is_string($id) || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/D', $id)) {
         refuse('Please reload the form and try again.');
     }
-    $request = curl_init($config['webhook_url']);
-    curl_setopt_array($request, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($enquiry + ['request_id' => $id, 'token' => $config['webhook_token']]),
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        CURLOPT_FOLLOWLOCATION => true, // Apps Script answers through a redirect.
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 12,
-    ]);
-    $answer = curl_exec($request);
-    $result = is_string($answer) ? json_decode($answer, true) : null;
-    if (curl_getinfo($request, CURLINFO_RESPONSE_CODE) !== 200 || !is_array($result) || ($result['ok'] ?? null) !== true) {
+    if ((google($enquiry + ['request_id' => $id])['ok'] ?? null) !== true) {
         refuse('We couldn’t confirm your submission. Please try again.', 502);
     }
 }
@@ -122,7 +35,7 @@ function submission(): array
     if ($type !== 'application/json' || !preg_match('/^[0-9]{1,5}$/D', $length) || (int) $length < 1 || (int) $length > 12000) {
         refuse('Invalid submission.');
     }
-    if (!allowed()) {
+    if (!allowed('form', 5, 30, 60)) {
         header('Retry-After: 60');
         refuse('Too many attempts. Try again in a minute.', 429);
     }
@@ -134,7 +47,7 @@ function submission(): array
     return $body;
 }
 
-function enquire(array $body, array $courses): never
+function enquire(array $body, array $site): never
 {
     if (!empty($body['website'])) {
         reply(200, ['ok' => true]); // Only a robot fills in the hidden field.
@@ -152,7 +65,7 @@ function enquire(array $body, array $courses): never
         }
         $enquiry[$field] = $field === 'mobile' ? $value : safe($value);
     }
-    if (!isset($courses[$enquiry['course']]) && $enquiry['course'] !== 'Help me choose a course') {
+    if (!isset(courses($site)[$enquiry['course']]) && $enquiry['course'] !== GUIDANCE) {
         refuse('Please choose a course from the list.');
     }
     $mode = $body['learning_mode'] ?? null;
@@ -160,7 +73,7 @@ function enquire(array $body, array $courses): never
         refuse('Please choose a learning mode.');
     }
     $category = array_key_exists('learner_category', $body) ? $body['learner_category'] : '';
-    if (!in_array($category, CATEGORIES, true)) {
+    if (!in_array($category, ['', ...array_column($site['stages'], 'learner')], true)) {
         refuse('Please choose a valid learner category.');
     }
     $details = [$enquiry['question'], 'Preferred learning mode: ' . $mode, $category ? 'Learner category: ' . $category : ''];
@@ -200,7 +113,7 @@ function syllabus_key(string $slug): string
 }
 
 /** Save the details of a UPI payment that a student reports. Only the owner can see whether it arrived. */
-function report_payment(array $body, array $courses): never
+function report_payment(array $body, array $site): never
 {
     [$name, $mobile, $course, $reference] = array_map(fn($key) => clean($body[$key] ?? null), ['student_name', 'mobile', 'course', 'reference']);
     if ($name === '' || characters($name) > 150) {
@@ -209,59 +122,71 @@ function report_payment(array $body, array $courses): never
     if (!preg_match('/^[0-9]{10}$/D', $mobile)) {
         refuse('Please enter a valid mobile number.');
     }
-    if (!isset($courses[$course])) {
+    $plan = courses($site)[$course] ?? null;
+    if (!$plan) {
         refuse('Please choose a course from the list.');
     }
     if (!preg_match('/^[0-9]{12}$/D', $reference)) {
         refuse('Enter the 12-digit UPI reference number from your payment app.');
     }
-    [$slug, $fee] = $courses[$course];
     save(['student_name' => safe($name), 'mobile' => $mobile, 'course' => $course,
-        'question' => "PAYMENT REPORTED, check it in your UPI app\nFee: ₹$fee\nUPI reference: $reference"], $body['request_id'] ?? null);
-    reply(200, ['ok' => true, 'syllabus' => "/syllabus?course=$slug&key=" . syllabus_key($slug)]);
+        'question' => "PAYMENT REPORTED, check it in your UPI app\nFee: ₹{$plan['fee']}\nUPI reference: $reference"], $body['request_id'] ?? null);
+    reply(200, ['ok' => true, 'syllabus' => "/syllabus?course={$plan['id']}&key=" . syllabus_key($plan['id'])]);
 }
 
-$upi = trim($config['upi_id']);
-$pays = $upi === 'demo' || preg_match('/^[A-Za-z0-9._-]{2,128}@[A-Za-z0-9._-]{2,64}$/D', $upi);
+if (($config['keep_in_sheet'] ?? false) && preg_match('#^/uploads/([a-z0-9]+\.(png|jpg|webp|pdf))$#D', $path, $match)) {
+    $picture = base64_decode(store_get('file-' . $match[1]) ?? '', true); // Apache sends it by itself from now on.
+    $picture && file_put_contents(UPLOADS . '/' . $match[1], $picture)
+        ? send(200, ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp', 'pdf' => 'application/pdf'][$match[2]], $picture) : not_found();
+}
+$site = site();
+$pays = $site['payment']['upi'] !== '';
+$by_id = array_column(courses($site), null, 'id');
+$html = 'text/html; charset=utf-8';
 
-if ($post) {
-    match ($path) {
-        '/enquiries' => enquire(submission(), $courses),
-        '/payments' => report_payment(submission(), $courses),
+if ($path === '/admin' || str_starts_with($path, '/admin/')) {
+    require __DIR__ . '/admin.php';
+    admin($path);
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    match (true) {
+        $path === '/enquiries' => enquire(submission(), $site),
+        $path === '/payments' && $pays => report_payment(submission(), $site),
         default => not_found(),
     };
 }
 if ($path === '/') {
-    page($pays ? 'home' : 'home-without-payment');
+    send(200, $html, render_home($site));
 }
 if ($path === '/payment' && $pays) {
-    page($upi === 'demo' ? 'payment-demo' : 'payment', changes: ['owner@placeholder' => $upi]);
+    send(200, $html, render_payment($site));
 }
 if ($path === '/courses') {
-    page('courses-list');
+    send(200, $html, render_courses($site));
 }
 if (preg_match('#^/courses/([a-z0-9-]*)(/?)$#D', $path, $match)) {
     if ($match[2] || $match[1] === '') { // One address for each page, so search engines do not see copies.
         header('Location: ' . rtrim('/courses/' . $match[1], '/'), true, 301);
         exit;
     }
-    page('course-' . $match[1]);
+    isset($by_id[$match[1]]) ? send(200, $html, render_course($by_id[$match[1]], $site)) : not_found();
 }
 if ($path === '/syllabus') {
-    $slug = is_string($_GET['course'] ?? null) ? $_GET['course'] : '';
+    $id = is_string($_GET['course'] ?? null) ? $_GET['course'] : '';
     $key = is_string($_GET['key'] ?? null) ? $_GET['key'] : '';
-    if (in_array($slug, array_column($courses, 0), true) && $config['webhook_token'] !== '' && hash_equals(syllabus_key($slug), $key)) {
-        page('syllabus-' . $slug);
+    if (isset($by_id[$id]) && $config['webhook_token'] !== '' && hash_equals(syllabus_key($id), $key)) {
+        send(200, $html, render_syllabus($by_id[$id], $site));
     }
 }
 if ($path === '/robots.txt') {
-    page('robots', 'text/plain; charset=utf-8');
+    send(200, 'text/plain; charset=utf-8', "User-agent: *\nDisallow: /admin\n\nSitemap: " . address() . "/sitemap.xml\n");
 }
 if ($path === '/sitemap.xml') {
-    page('sitemap', 'application/xml; charset=utf-8');
+    send(200, 'application/xml; charset=utf-8', sitemap($site));
 }
 if ($path === '/check') {
     reply(200, ['php' => PHP_VERSION, 'curl' => function_exists('curl_init'), 'token_filled' => $config['webhook_token'] !== '',
-        'google_link_ok' => (bool) preg_match('#^https://script\.google\.com/macros/s/[\w-]+/exec$#D', $config['webhook_url'])]);
+        'google_link_ok' => (bool) preg_match('#^https://script\.google\.com/macros/s/[\w-]+/exec$#D', $config['webhook_url']),
+        'admin_password_filled' => strlen($config['admin_password']) >= 10, 'can_save' => is_writable(DATA) && is_writable(UPLOADS)]);
 }
 not_found();

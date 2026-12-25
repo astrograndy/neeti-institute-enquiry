@@ -11,29 +11,31 @@ const APEX = {
   reservedEmails: 20   // Part of Gmail's daily limit kept back for alerts to the owner.
 };
 const STORY_TAB = 'Institute Story';
-const STORY_HEADERS = ['Story / कहानी', 'Fill here / यहाँ भरें', 'Example / उदाहरण', 'key (do not change)'];
+const STORY_HEADERS = ['Story', 'Fill here', 'Example', 'key (do not change)'];
 // Everything that differs between institutes. The workflow below stays the same for all of them.
 const STORY = [
-  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Your institute name'],
-  ['headline', 'In one line, we help students to / एक लाइन में, हम सिखाते हैं', 'Speak English with confidence'],
-  ['about', 'A little more about us / हमारे बारे में थोड़ा और', 'Small batches for school and college students. Ask about a free demo.'],
-  ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक: नाम | क्या सीखेंगे | समय | फीस', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
-  ['phone', 'Students can call us on / छात्र इस नंबर पर कॉल करें', '98765 43210'],
-  ['whatsapp', 'Our WhatsApp number, if different / WhatsApp नंबर, अगर अलग हो', '98765 43210'],
-  ['address', 'You can visit us at / हमारा पता है', 'Main Road, Ranchi, Jharkhand 834001'],
-  ['hours', 'We are open / हम इस समय खुले रहते हैं', 'Monday to Saturday, 9 AM to 7 PM'],
-  ['teachers', 'Our teachers, one per line: name | experience / हमारे शिक्षक, हर लाइन में एक: नाम | अनुभव', 'Neha Verma | 8 years teaching English'],
-  ['photos', 'Links to photos of our classes, one per line / क्लास की फोटो के लिंक, हर लाइन में एक', 'https://example.com/class.jpg'],
-  ['reviews', 'Real student reviews, with permission, one per line: review | name / छात्रों की असली राय, अनुमति से: राय | नाम', 'I can now speak in interviews | Ravi, 2026 batch'],
-  ['refund', 'Our cancellation and refund terms / कैंसिल और रिफंड के नियम', 'Full refund before the second class.'],
-  ['logo', 'Link to our logo image / लोगो की तस्वीर का लिंक', 'https://example.com/logo.png'],
-  ['admin_email', 'Send new enquiry alerts to / नई एन्क्वायरी का अलर्ट इस Gmail पर भेजें', 'owner@gmail.com'],
-  ['counsellors', 'Our counsellors, one per line with email / हमारे काउंसलर, हर लाइन में एक, ईमेल के साथ', 'Asha asha@gmail.com\nRavi ravi@gmail.com'],
-  ['demo_minutes', 'A free demo class lasts this many minutes / फ्री डेमो क्लास कितने मिनट की है', '60'],
-  ['brochure', 'Link to our brochure / ब्रोशर का लिंक', 'https://example.com/brochure.pdf'],
-  ['fee_link', 'After the demo, students pay here / डेमो के बाद फीस भरने का लिंक', 'https://example.com/pay'],
-  ['admission_form', 'Link to our admission form / एडमिशन फॉर्म का लिंक', 'https://forms.gle/example'],
-  ['demo_student_email', 'SALES DEMO ONLY: send every student email here instead. Empty this before going live / सिर्फ डेमो दिखाने के लिए, असली काम से पहले खाली करें', 'my.test@gmail.com']
+  ['name', 'Our institute is called', 'Your institute name'],
+  ['headline', 'In one line, we help students to', 'Speak English with confidence'],
+  ['about', 'A little more about us', 'Small batches for school and college students. Ask about a free demo.'],
+  ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
+  ['phone', 'Students can call us on', '98765 43210'],
+  ['whatsapp', 'Our WhatsApp number, if different', '98765 43210'],
+  ['address', 'You can visit us at', 'Main Road, Ranchi, Jharkhand 834001'],
+  ['hours', 'We are open', 'Monday to Saturday, 9 AM to 7 PM'],
+  ['teachers', 'Our teachers, one per line: name | experience', 'Neha Verma | 8 years teaching English'],
+  ['photos', 'Links to photos of our classes, one per line', 'https://example.com/class.jpg'],
+  ['reviews', 'Real student reviews, with permission, one per line: review | name', 'I can now speak in interviews | Ravi, 2026 batch'],
+  ['refund', 'Our cancellation and refund terms', 'Full refund before the second class.'],
+  ['logo', 'Link to our logo image', 'https://example.com/logo.png'],
+  ['admin_email', 'Send new enquiry alerts to', 'owner@gmail.com'],
+  ['counsellors', 'Our counsellors, one per line with email', 'Asha asha@gmail.com\nRavi ravi@gmail.com'],
+  ['demo_minutes', 'A free demo class lasts this many minutes', '60'],
+  ['brochure', 'Link to our brochure', 'https://example.com/brochure.pdf'],
+  ['fee_link', 'After the demo, students pay here', 'https://example.com/pay'],
+  ['admission_form', 'Link to our admission form', 'https://forms.gle/example'],
+  ['calendar_id', 'Calendar for demo classes, if not the main one', 'name@group.calendar.google.com'],
+  ['email_note', 'A line added to every student email', 'Follow us on Instagram: @yourinstitute'],
+  ['demo_student_email', 'SALES DEMO ONLY: send every student email here instead. Empty this before going live', 'my.test@gmail.com']
 ];
 const STORY_REQUIRED = ['name', 'courses', 'phone'];
 const APEX_COLUMNS = [...ENQUIRY_COLUMNS, 'follow_up_status', 'assigned_to', 'next_follow_up', 'owner_alert',
@@ -50,21 +52,7 @@ function setUpInstitute() {
   // Google lets people skip single permissions. This asks again until every one is allowed.
   if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   const workbook = SpreadsheetApp.getActiveSpreadsheet();
-  workbook.setSpreadsheetTimeZone(APEX.timezone);
-  const sheet = workbook.getSheetByName('Enquiries') || workbook.insertSheet('Enquiries');
-  const headers = sheet.getRange(1, 1, 1, APEX_COLUMNS.length);
-  if (headers.getDisplayValues()[0].some((value, index) => value && value !== APEX_COLUMNS[index])) {
-    throw new Error('The Enquiries tab has different column headings. Nothing was changed there.');
-  }
-  headers.setValues([APEX_COLUMNS]).setFontWeight('bold');
-  sheet.setFrozenRows(1);
-  sheet.getRange(2, column_('demo_status'), sheet.getMaxRows() - 1, 1).setDataValidation(
-    SpreadsheetApp.newDataValidation()
-      .requireValueInList(['Requested', 'Confirmed', 'Attended', 'Missed', 'Cancelled'], true).build());
-  sheet.getRange(2, column_('demo_at'), sheet.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd hh:mm');
-  apexQueue_(workbook, REPLY_TAB, STUDENT_REPLY_HEADERS);
-  apexQueue_(workbook, FOLLOW_UP_TAB, FOLLOW_UP_HEADERS);
-  apexStoryTab_(workbook);
+  apexPrepare_(workbook);
 
   const settings = PropertiesService.getScriptProperties();
   const defaults = {
@@ -89,7 +77,7 @@ function setUpInstitute() {
     console.log('Demo bookings are still off. To turn them on, click + next to Services, choose Google Calendar API and click Add.');
   } else {
     try {
-      Calendar.Events.list('primary', {maxResults: 1});
+      Calendar.Events.list(site.calendar_id, {maxResults: 1});
       console.log('Calendar is ready.');
     } catch (error) {
       console.log('Calendar is NOT ready: ' + error.message);
@@ -97,17 +85,81 @@ function setUpInstitute() {
   }
 }
 
+/** Create the tabs, headings and choices that the workflow needs. Enquiries already there are kept. */
+function apexPrepare_(workbook) {
+  workbook.setSpreadsheetTimeZone(APEX.timezone);
+  const sheet = workbook.getSheetByName('Enquiries') || workbook.insertSheet('Enquiries');
+  const headers = sheet.getRange(1, 1, 1, APEX_COLUMNS.length);
+  if (headers.getDisplayValues()[0].some((value, index) => value && value !== APEX_COLUMNS[index])) {
+    throw new Error('The Enquiries tab has different column headings. Nothing was changed there.');
+  }
+  headers.setValues([APEX_COLUMNS]).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  sheet.getRange(2, column_('demo_status'), sheet.getMaxRows() - 1, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation()
+      .requireValueInList(['Requested', 'Confirmed', 'Attended', 'Missed', 'Cancelled'], true).build());
+  sheet.getRange(2, column_('demo_at'), sheet.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  apexQueue_(workbook, REPLY_TAB, STUDENT_REPLY_HEADERS);
+  apexQueue_(workbook, FOLLOW_UP_TAB, FOLLOW_UP_HEADERS);
+  apexStoryTab_(workbook);
+}
+
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Institute').addItem('Set up or update', 'setUpInstitute').addToUi();
+  SpreadsheetApp.getUi().createMenu('Institute').addItem('Set up or update', 'setUpInstitute')
+    .addItem('Add a client website', 'addClientWebsite').addItem('Remove a client website', 'removeClientWebsite').addToUi();
+}
+
+/** Make the token for one more website. Its owner then gives their Sheet link in the admin panel. */
+function addClientWebsite() {
+  const token = apexToken_().replace(/[^a-f0-9]/g, '');
+  PropertiesService.getScriptProperties().setProperty(CLIENT + token, NO_SHEET);
+  SpreadsheetApp.getUi().alert('Put this in config.php of the client website',
+    "'webhook_url' => your web app link that ends in /exec\n\n'webhook_token' => " + token, SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function removeClientWebsite() {
+  const ui = SpreadsheetApp.getUi();
+  const answer = ui.prompt('Remove a client website', 'Paste its webhook_token. Its Sheet is kept, but emails and new enquiries stop.', ui.ButtonSet.OK_CANCEL);
+  if (answer.getSelectedButton() !== ui.Button.OK) return;
+  const key = CLIENT + answer.getResponseText().trim();
+  const settings = PropertiesService.getScriptProperties();
+  const known = settings.getProperty(key) !== null;
+  if (known) settings.deleteProperty(key);
+  ui.alert(known ? 'The client website was removed.' : 'No client website has this token.');
+}
+
+/** Every Sheet this script works on: the owner's first, then those of client websites. */
+function apexSheets_() {
+  const all = PropertiesService.getScriptProperties().getProperties();
+  return [['SPREADSHEET_ID', all.SPREADSHEET_ID], ...Object.entries(all).filter(([key, id]) => key.startsWith(CLIENT) && id !== NO_SHEET)];
+}
+
+/** Use another Sheet for one website, after checking that this account may change it. */
+function apexUseSheet_(key, id) {
+  const account = Session.getEffectiveUser().getEmail();
+  if (typeof id !== 'string' || !/^[\w-]{20,100}$/.test(id)) return {ok: false, error: 'invalid_sheet', account};
+  if (apexSheets_().some(([other, used]) => other !== key && used === id)) return {ok: false, error: 'sheet_in_use', account};
+  let workbook;
+  try {
+    workbook = SpreadsheetApp.openById(id);
+    apexPrepare_(workbook);
+    SpreadsheetApp.flush();
+  } catch (error) {
+    return {ok: false, error: /column headings/.test(error.message) ? 'unexpected_sheet_headers' : 'sheet_not_shared', account};
+  }
+  PropertiesService.getScriptProperties().setProperty(key, id);
+  return {ok: true, ...apexStatus_(workbook)};
 }
 
 /** Create the story tab, or add lines that are missing. Answers already given are never changed. */
 function apexStoryTab_(workbook) {
   const sheet = workbook.getSheetByName(STORY_TAB) || workbook.insertSheet(STORY_TAB);
-  if (!sheet.getLastRow()) sheet.appendRow(STORY_HEADERS);
+  sheet.getRange(1, 1, 1, STORY_HEADERS.length).setValues([STORY_HEADERS]);
   const known = apexAdminRows_(sheet, 4).map(row => row[3]);
   for (const [key, sentence, example] of STORY) {
-    if (!known.includes(key)) sheet.appendRow([sentence, '', apexAdminLiteral_(example), key]);
+    const row = known.indexOf(key) + 2;
+    if (row < 2) sheet.appendRow([sentence, '', apexAdminLiteral_(example), key]);
+    else sheet.getRange(row, 1).setValue(sentence); // The question may have been reworded.
   }
   sheet.setFrozenRows(1);
   // Plain text, so phone numbers keep their zeros and plus signs.
@@ -135,10 +187,103 @@ function apexInstitute_(workbook) {
   });
   for (const key of ['logo', 'brochure', 'fee_link', 'admission_form']) site[key] = link(site[key]);
   for (const key of ['admin_email', 'demo_student_email']) if (!validStudentReplyEmail_(site[key])) site[key] = '';
+  site.calendar_id = /^\S+@\S+$/.test(site.calendar_id) ? site.calendar_id : 'primary';
   site.whatsapp = digits(site.whatsapp || site.phone);
   site.demo_minutes = Math.min(480, Math.max(10, Number(site.demo_minutes) || 60));
   site.missing = STORY_REQUIRED.filter(key => !site[key].length);
   return site;
+}
+
+/** What the admin panel shows about this Google account. */
+function apexStatus_(workbook) {
+  const site = apexInstitute_(workbook);
+  let calendar = 'Add the Google Calendar API service';
+  if (typeof Calendar !== 'undefined') {
+    try {
+      Calendar.Events.list(site.calendar_id, {maxResults: 1});
+      calendar = 'ready';
+    } catch (error) {
+      calendar = error.message;
+    }
+  }
+  return {ok: true, status: {account: Session.getEffectiveUser().getEmail(), sheet: workbook.getName(), sheet_url: workbook.getUrl(), calendar,
+    emails_left: MailApp.getRemainingDailyQuota(), timer: ScriptApp.getProjectTriggers().some(trigger => trigger.getHandlerFunction() === 'apexAutomation')}};
+}
+
+const PANEL_CHOICES = {
+  demo_status: ['', 'Requested', 'Confirmed', 'Attended', 'Missed', 'Cancelled'],
+  follow_up_status: ['', 'New', 'Contacted', 'Enrolled', 'Cold', 'Opted Out']
+};
+
+/** Enquiries for the admin panel, newest first. */
+function apexPanelList_(workbook, body) {
+  const contacts = apexContacts_(workbook);
+  const words = String(body.query || '').trim().toLowerCase().slice(0, 100);
+  const from = Math.max(0, Number(body.offset) || 0);
+  const time = value => value instanceof Date ? apexTime_(value) : String(value || '');
+  const found = [...apexLeads_(workbook).values()].reverse().map(lead => ({
+    id: lead.request_id, received: time(lead.received_at), name: lead.student_name, mobile: lead.mobile, course: lead.course, details: lead.question,
+    email: contacts.get(lead.request_id) || '', follow_up_status: lead.follow_up_status, demo_status: lead.demo_status, demo_at: time(lead.demo_at),
+    calendar: lead.calendar_status, meet: lead.meet_link
+  })).filter(lead => !words || [lead.name, lead.mobile, lead.email, lead.course].some(text => text.toLowerCase().includes(words)));
+  return {ok: true, rows: found.slice(from, from + 25), more: found.length > from + 25};
+}
+
+/** Change the state of one enquiry. The next automatic run then sends the email and books the calendar. */
+function apexPanelUpdate_(workbook, body) {
+  const given = body.changes && typeof body.changes === 'object' ? body.changes : {};
+  const changes = {};
+  for (const [key, choices] of Object.entries(PANEL_CHOICES)) {
+    if (given[key] === undefined) continue;
+    if (!choices.includes(given[key])) return {ok: false, error: 'invalid_' + key};
+    changes[key] = given[key];
+  }
+  if (given.demo_at !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(given.demo_at)) return {ok: false, error: 'invalid_demo_at'};
+    changes.demo_at = Utilities.parseDate(given.demo_at, APEX.timezone, 'yyyy-MM-dd HH:mm');
+  }
+  if (!apexLeads_(workbook).has(body.id)) return {ok: false, error: 'not_found'};
+  apexSet_(workbook, body.id, changes);
+  return {ok: true};
+}
+
+const DATA_TAB = 'Website Data';
+const DATA_CELLS = 12; // A cell holds at most 50,000 characters, so a long text is split over a row.
+
+/** Keeps the admin panel's changes for hosting that forgets its files. */
+function apexStore_(workbook, body) {
+  if (!/^(site|auth|file-[a-z0-9]+\.(png|jpg|webp|pdf))$/.test(body.name)) return {ok: false, error: 'invalid_name'};
+  const row = apexAdminRows_(workbook.getSheetByName(DATA_TAB), DATA_CELLS + 1).findIndex(values => values[0] === body.name) + 2;
+  if (body.action === 'store_get') {
+    return {ok: true, text: row < 2 ? null : workbook.getSheetByName(DATA_TAB).getRange(row, 2, 1, DATA_CELLS).getDisplayValues()[0].join('')};
+  }
+  const chunks = typeof body.text === 'string' ? body.text.match(/[\s\S]{1,45000}/g) : null;
+  if (!chunks || chunks.length > DATA_CELLS) return {ok: false, error: 'invalid_text'};
+  apexLocked_(() => {
+    const sheet = workbook.getSheetByName(DATA_TAB) || workbook.insertSheet(DATA_TAB);
+    if (!sheet.getLastRow()) {
+      sheet.appendRow(['Used by the website. Do not change anything here.']);
+      sheet.hideSheet();
+    }
+    const place = row < 2 ? sheet.getLastRow() + 1 : row;
+    sheet.getRange(place, 1, 1, DATA_CELLS + 1).setValues([[body.name, ...Array.from({length: DATA_CELLS}, (_, index) => apexAdminLiteral_(chunks[index] || ''))]]);
+  });
+  return {ok: true};
+}
+
+/** Keep the story in step with the website's admin panel. The sales demo address is never changed from outside. */
+function apexSaveStory_(workbook, story) {
+  apexStoryTab_(workbook); // Adds any line that an older sheet does not have yet.
+  const sheet = workbook.getSheetByName(STORY_TAB);
+  if (!story || typeof story !== 'object') return {ok: false, error: 'setup_required'};
+  const allowed = STORY.map(([key]) => key).filter(key => key !== 'demo_student_email' && typeof story[key] === 'string');
+  const saved = [];
+  sheet.getRange(1, 1, sheet.getLastRow(), 4).getDisplayValues().forEach((row, index) => {
+    if (!allowed.includes(row[3]) || story[row[3]].length > 45000) return;
+    if (row[1] !== story[row[3]]) sheet.getRange(index + 1, 2).setValue(apexAdminLiteral_(story[row[3]]));
+    saved.push(row[3]);
+  });
+  return {ok: true, saved};
 }
 
 /** The part of the story that the public website shows. Emails and links for staff stay private. */
@@ -188,23 +333,12 @@ function apexAutomation() {
   if (!lock.tryLock(1000)) return;
   const errors = [];
   try {
-    const settings = PropertiesService.getScriptProperties();
-    const workbook = SpreadsheetApp.openById(settings.getProperty('SPREADSHEET_ID'));
-    const site = apexInstitute_(workbook);
-    const job = {
-      workbook,
-      site,
-      owner: site.admin_email || settings.getProperty('ALERT_EMAIL'),
-      now: new Date(),
-      errors
-    };
-    // Each step reads the sheet again, so it sees what the earlier steps changed.
-    const studentSteps = [apexReplies_, apexDemos_, apexReminders_, apexAfterDemo_, apexFollowUps_];
-    for (const step of [apexNewLeads_, ...(site.missing.length ? [] : studentSteps), apexColdLeads_]) {
+    for (const [key, id] of apexSheets_()) {
       try {
-        step(job, apexLeads_(job.workbook));
+        apexWork_(key, id, errors);
       } catch (error) {
-        errors.push(step.name + ': ' + error.message);
+        // One client's deleted Sheet must not stop the others.
+        errors.push((key === 'SPREADSHEET_ID' ? 'Main Sheet' : 'Client Sheet ' + id) + ': ' + error.message);
       }
     }
   } finally {
@@ -212,6 +346,28 @@ function apexAutomation() {
   }
   // Failing the run makes Google email the owner about it.
   if (errors.length) throw new Error(errors.join('\n'));
+}
+
+function apexWork_(key, id, errors) {
+  const workbook = SpreadsheetApp.openById(id);
+  const site = apexInstitute_(workbook);
+  const own = key === 'SPREADSHEET_ID';
+  const job = {
+    workbook,
+    site,
+    owner: site.admin_email || (!own && workbook.getOwner()?.getEmail()) || PropertiesService.getScriptProperties().getProperty('ALERT_EMAIL'),
+    now: new Date(),
+    errors
+  };
+  // Each step reads the sheet again, so it sees what the earlier steps changed.
+  const studentSteps = [apexReplies_, apexDemos_, apexReminders_, apexAfterDemo_, apexFollowUps_];
+  for (const step of [apexNewLeads_, ...(site.missing.length ? [] : studentSteps), apexColdLeads_]) {
+    try {
+      step(job, apexLeads_(job.workbook));
+    } catch (error) {
+      errors.push((own ? '' : 'Client Sheet ' + id + ', ') + step.name + ': ' + error.message);
+    }
+  }
 }
 
 function apexNewLeads_(job, leads) {
@@ -309,7 +465,7 @@ function apexDemos_(job, leads) {
     try {
       if (lead.demo_status === 'Cancelled' && lead.calendar_event && lead.calendar_status !== 'Cancelled') {
         try {
-          Calendar.Events.remove('primary', lead.calendar_event, {sendUpdates: 'none'});
+          Calendar.Events.remove(job.site.calendar_id, lead.calendar_event, {sendUpdates: 'none'});
         } catch (error) {
           // The owner may have deleted it in Google Calendar already.
           if (!/deleted|not found/i.test(error.message)) throw error;
@@ -389,14 +545,14 @@ function apexSaveEvent_(job, lead, email) {
   const options = {conferenceDataVersion: 1, sendUpdates: 'none'};
   if (!lead.calendar_event) {
     try {
-      return Calendar.Events.insert(event, 'primary', options);
+      return Calendar.Events.insert(event, job.site.calendar_id, options);
     } catch (error) {
       if (!/already exists|duplicate/i.test(error.message)) throw error;
     }
   }
   // Keep the Meet link the student already has when the slot moves.
   if (lead.meet_link) delete event.conferenceData;
-  return Calendar.Events.patch(event, 'primary', id, options);
+  return Calendar.Events.patch(event, job.site.calendar_id, id, options);
 }
 
 function apexReminders_(job, leads) {
@@ -607,7 +763,7 @@ function apexAbout_(course) {
 }
 
 function apexSignature_(job) {
-  return job.site.name + '\nPhone: ' + job.site.phone + '\nWhatsApp: https://wa.me/' + job.site.whatsapp;
+  return (job.site.email_note ? job.site.email_note + '\n\n' : '') + job.site.name + '\nPhone: ' + job.site.phone + '\nWhatsApp: https://wa.me/' + job.site.whatsapp;
 }
 
 function apexTime_(date) {

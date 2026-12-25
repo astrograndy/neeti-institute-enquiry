@@ -2,7 +2,8 @@
 (() => {
   const root = document.documentElement;
   let theme = 'light';
-  try { theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'; } catch {}
+  // An institute can offer the light theme alone.
+  if (!root.dataset.only) try { theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'; } catch {}
   const apply = () => {
     root.dataset.theme = theme;
     const button = document.querySelector('.theme');
