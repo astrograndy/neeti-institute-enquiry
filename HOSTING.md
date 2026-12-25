@@ -90,6 +90,7 @@ Five wrong passwords block a visitor from `/admin` for 15 minutes. Website setti
 - `payment.html` shows the UPI QR code at `/payment` when `UPI_ID` is set. Set `UPI_ID=demo` for a page that takes no money. `qrcode.js` draws the code (MIT licence, Kazuhiko Arase).
 - `enquiry_server.py`, `institute.py`, `apex_admin.py`, and `apex_admin.html` serve the website and owner panel.
 - `Code.gs` saves enquiries and serves the admin panel. `Automation.gs` sends emails and books demos. Both run inside Google Apps Script.
-- `render.yaml` is the starter configuration for a Render deploy. `Dockerfile` and `.dockerignore` are for Docker hosts.
+- `render.yaml` and `Dockerfile.php` run the PHP website with its admin panel on Render. Render's free plan forgets files, so there the panel keeps its changes in a hidden `Website Data` tab of the Google Sheet (`php-render-config.php`). Copies made for ordinary hosting do not use Render at all.
+- `Dockerfile` and `.dockerignore` run the older Python server on other Docker hosts.
 - `.env.example` lists the variables. Supply your own values privately when deploying.
 - `test_enquiry_server.py` and `apps_script.test.js` hold the automated tests. Run them with `python -m unittest` (Python 3.11 or newer) and `node --test`.

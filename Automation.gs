@@ -247,6 +247,30 @@ function apexPanelUpdate_(workbook, body) {
   return {ok: true};
 }
 
+const DATA_TAB = 'Website Data';
+const DATA_CELLS = 12; // A cell holds at most 50,000 characters, so a long text is split over a row.
+
+/** Keeps the admin panel's changes for hosting that forgets its files. */
+function apexStore_(workbook, body) {
+  if (!/^(site|auth|file-[a-z0-9]+\.(png|jpg|webp|pdf))$/.test(body.name)) return {ok: false, error: 'invalid_name'};
+  const row = apexAdminRows_(workbook.getSheetByName(DATA_TAB), DATA_CELLS + 1).findIndex(values => values[0] === body.name) + 2;
+  if (body.action === 'store_get') {
+    return {ok: true, text: row < 2 ? null : workbook.getSheetByName(DATA_TAB).getRange(row, 2, 1, DATA_CELLS).getDisplayValues()[0].join('')};
+  }
+  const chunks = typeof body.text === 'string' ? body.text.match(/[\s\S]{1,45000}/g) : null;
+  if (!chunks || chunks.length > DATA_CELLS) return {ok: false, error: 'invalid_text'};
+  apexLocked_(() => {
+    const sheet = workbook.getSheetByName(DATA_TAB) || workbook.insertSheet(DATA_TAB);
+    if (!sheet.getLastRow()) {
+      sheet.appendRow(['Used by the website. Do not change anything here.']);
+      sheet.hideSheet();
+    }
+    const place = row < 2 ? sheet.getLastRow() + 1 : row;
+    sheet.getRange(place, 1, 1, DATA_CELLS + 1).setValues([[body.name, ...Array.from({length: DATA_CELLS}, (_, index) => apexAdminLiteral_(chunks[index] || ''))]]);
+  });
+  return {ok: true};
+}
+
 /** Keep the story in step with the website's admin panel. The sales demo address is never changed from outside. */
 function apexSaveStory_(workbook, story) {
   apexStoryTab_(workbook); // Adds any line that an older sheet does not have yet.

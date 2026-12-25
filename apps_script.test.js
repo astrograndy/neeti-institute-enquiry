@@ -58,6 +58,7 @@ class Sheet {
   getMaxRows() { return 1000; }
   setFrozenRows() {}
   getRange(...position) { return new Range(this, ...position); }
+  hideSheet() {}
   appendRow(row) { this.getRange(this.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
 }
 
@@ -619,4 +620,19 @@ test('running setup again rewords the questions of an older story tab and keeps 
   world.context.setUpInstitute();
   assert.deepEqual([row()[0], row()[1]], ['Our institute is called', 'Sharma Classes']);
   assert.equal(world.sheets['Institute Story'].data.filter(values => values[3] === 'name').length, 1);
+});
+
+test('the Sheet keeps website details and pictures for hosting without a disk', () => {
+  const world = google();
+  const post = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify({token: world.properties.WEBHOOK_TOKEN, ...body})}}));
+  assert.deepEqual(post({action: 'store_get', name: 'site'}), {ok: true, text: null});
+  const long = '{"a":"' + '=+₹'.repeat(40000) + '"}';
+  assert.equal(post({action: 'store_put', name: 'site', text: long}).ok, true);
+  assert.equal(post({action: 'store_put', name: 'file-ab12.png', text: '+/='}).ok, true);
+  assert.equal(post({action: 'store_get', name: 'site'}).text, long);
+  assert.equal(post({action: 'store_put', name: 'site', text: '{}'}).ok, true);
+  assert.equal(post({action: 'store_get', name: 'site'}).text, '{}');
+  assert.equal(post({action: 'store_get', name: 'file-ab12.png'}).text, '+/=');
+  assert.equal(post({action: 'store_put', name: '../x', text: 'a'}).ok, false);
+  assert.equal(post({action: 'store_get', name: 'auth', token: 'no'}).ok, false);
 });

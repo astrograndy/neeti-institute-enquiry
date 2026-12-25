@@ -8,6 +8,9 @@ require __DIR__ . '/render.php';
 const LEARNING_MODES = ['Online Classes (Google Meet)', 'Offline Classroom', 'Not decided yet'];
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+if ($path === '/healthz') {
+    reply(200, ['ok' => true]);
+}
 
 /** Google Sheets shows text that starts like a formula as text, instead of running it. */
 function safe(string $text): string
@@ -131,6 +134,11 @@ function report_payment(array $body, array $site): never
     reply(200, ['ok' => true, 'syllabus' => "/syllabus?course={$plan['id']}&key=" . syllabus_key($plan['id'])]);
 }
 
+if (($config['keep_in_sheet'] ?? false) && preg_match('#^/uploads/([a-z0-9]+\.(png|jpg|webp|pdf))$#D', $path, $match)) {
+    $picture = base64_decode(store_get('file-' . $match[1]) ?? '', true); // Apache sends it by itself from now on.
+    $picture && file_put_contents(UPLOADS . '/' . $match[1], $picture)
+        ? send(200, ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp', 'pdf' => 'application/pdf'][$match[2]], $picture) : not_found();
+}
 $site = site();
 $pays = $site['payment']['upi'] !== '';
 $by_id = array_column(courses($site), null, 'id');

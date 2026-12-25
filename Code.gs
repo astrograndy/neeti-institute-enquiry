@@ -21,7 +21,7 @@ function doPost(event) {
   if (['admin_list', 'admin_update', 'admin_load_settings', 'admin_save_settings'].includes(body.action)) {
     return apexAdminRequest_(body, settings, sheetId);
   }
-  if (raw.length > (body.action === 'save_story' ? 200000 : 12000)) return reply_({ok: false, error: 'invalid_body'});
+  if (raw.length > (body.action === 'store_put' ? 500000 : body.action === 'save_story' ? 200000 : 12000)) return reply_({ok: false, error: 'invalid_body'});
   if (!token || !sheetId) return reply_({ok: false, error: 'setup_required'});
   if (body.token !== token) {
     // One script can also serve the websites of clients. Each has its own token and its own Sheet.
@@ -33,6 +33,7 @@ function doPost(event) {
     return reply_(body.action === 'status' ? {ok: true, status: {account: Session.getEffectiveUser().getEmail(), sheet: ''}} : {ok: false, error: 'sheet_required'});
   }
   const panel = {
+    store_get: workbook => apexStore_(workbook, body), store_put: workbook => apexStore_(workbook, body),
     save_story: workbook => apexSaveStory_(workbook, body.story), status: apexStatus_,
     panel_list: workbook => apexPanelList_(workbook, body), panel_update: workbook => apexPanelUpdate_(workbook, body)
   }[body.action];

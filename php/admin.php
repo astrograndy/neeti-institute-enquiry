@@ -7,13 +7,16 @@ const AUTH = DATA . '/auth.php';
 function password_ready(): bool
 {
     global $config;
-    return is_file(AUTH) || strlen($config['admin_password']) >= 10;
+    return load('auth') || strlen($config['admin_password']) >= 10;
 }
 
 function password_matches(string $user, string $password): bool
 {
     global $config;
-    $saved = read_data(AUTH);
+    $saved = load('auth');
+    if (!$saved && ($config['keep_in_sheet'] ?? false) && @file_get_contents(store_note('auth')) === 'failed') {
+        refuse('Google did not answer. Try again in a minute.', 502); // The password may have been changed.
+    }
     // Both are always checked, so the time taken does not tell which one was wrong.
     $right = $saved ? password_verify($password, $saved['hash']) : hash_equals($config['admin_password'], $password);
     return hash_equals($config['admin_user'], $user) && $right;
@@ -23,7 +26,7 @@ function password_matches(string $user, string $password): bool
 function password_mark(): string
 {
     global $config;
-    return hash('sha256', (read_data(AUTH)['hash'] ?? '') . '|' . $config['admin_password']);
+    return hash('sha256', (load('auth')['hash'] ?? '') . '|' . $config['admin_password']);
 }
 
 function body_json(int $limit): array
@@ -89,6 +92,9 @@ function google_status(array $link): array
 function connect(array $body): never
 {
     global $config;
+    if ($config['keep_in_sheet'] ?? false) {
+        refuse('On this hosting, change the Google script link and token in the hosting settings.');
+    }
     $link = ['webhook_url' => clean($body['url'] ?? ''), 'webhook_token' => clean($body['token'] ?? '') ?: $config['webhook_token']];
     if (!preg_match('#^https://script\.google\.com/macros/s/[\w-]+/exec$#D', $link['webhook_url'])) {
         refuse('Paste the web app link from Apps Script. It starts with https://script.google.com/macros/s/ and ends in /exec');
@@ -108,6 +114,8 @@ function connect(array $body): never
 /** The buyer's only Google step: their Sheet link, the email for alerts and, if they like, a calendar. */
 function use_sheet(array $body): never
 {
+    global $config;
+    load('auth'); // Read before the Sheet changes.
     $link = clean($body['sheet'] ?? '');
     if (!preg_match('#^https://docs\.google\.com/spreadsheets/d/([\w-]{20,100})#', $link, $match)) {
         refuse('Paste the whole link of the Google Sheet. It starts with https://docs.google.com/spreadsheets/d/');
@@ -133,11 +141,19 @@ function use_sheet(array $body): never
             default => 'The Google script is an older one. Ask the person who set it up to install the newest.',
         }, 502);
     }
+    if ($config['keep_in_sheet'] ?? false) { // The new Sheet has no copy yet.
+        foreach (['site' => $site, 'auth' => load('auth')] as $name => $data) {
+            $data && store_put($name, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+        foreach (glob(UPLOADS . '/*.{png,jpg,webp,pdf}', GLOB_BRACE) as $file) {
+            store_put('file-' . basename($file), base64_encode(file_get_contents($file)));
+        }
+    }
     if (!write_data(DATA . '/site.php', $site)) {
         refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
     }
     send_story($site);
-    reply(200, ['ok' => true, 'status' => google_status($GLOBALS['config']), 'email' => $site['email'], 'version' => version()]);
+    reply(200, ['ok' => true, 'status' => google_status($config), 'email' => $site['email'], 'version' => version()]);
 }
 
 /** Pass a request about enquiries on to the Google Sheet, which keeps them. */
@@ -165,6 +181,12 @@ function upload(): never
     }
     // The name is ours and the ending follows from the content, so an uploaded file can never run as a program.
     $name = bin2hex(random_bytes(8)) . '.' . $type;
+    if ($GLOBALS['config']['keep_in_sheet'] ?? false) {
+        if ($file['size'] > 300_000) {
+            refuse($type === 'pdf' ? 'This hosting keeps files up to 300 KB. Put the PDF in Google Drive and paste its link.' : 'Use a picture smaller than 300 KB.');
+        }
+        store_put('file-' . $name, base64_encode(file_get_contents($file['tmp_name'])));
+    }
     if (!move_uploaded_file($file['tmp_name'], UPLOADS . '/' . $name)) {
         refuse('The uploads folder cannot be written to. Ask your hosting company to allow it.', 500);
     }
@@ -239,13 +261,12 @@ function admin(string $path): never
             if (($body['version'] ?? '') !== version()) {
                 refuse('Someone else saved changes after you opened this page. Reload it before you save.', 409);
             }
-            if (is_file(DATA . '/site.php')) {
-                copy(DATA . '/site.php', DATA . '/older-' . gmdate('Ymd-His') . '.php');
+            $before = is_file(DATA . '/site.php') ? file_get_contents(DATA . '/site.php') : null;
+            keep('site', $site);
+            if ($before) {
+                file_put_contents(DATA . '/older-' . gmdate('Ymd-His') . '.php', $before);
                 $older = glob(DATA . '/older-*.php');
                 array_map('unlink', array_slice($older, 0, max(0, count($older) - 15)));
-            }
-            if (!write_data(DATA . '/site.php', $site)) {
-                refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
             }
             reply(200, ['ok' => true, 'site' => $site, 'version' => version(), 'emails' => send_story($site)]);
         case '/admin/script':
@@ -263,9 +284,11 @@ function admin(string $path): never
         case '/admin/undo':
             $older = glob(DATA . '/older-*.php');
             $last = end($older);
-            if (!$last || !rename($last, DATA . '/site.php')) {
+            if (!$last) {
                 refuse('There is no earlier version to go back to.');
             }
+            keep('site', read_data($last));
+            unlink($last);
             send_story(read_data(DATA . '/site.php'));
             reply(200, ['ok' => true]);
         case '/admin/password':
@@ -276,9 +299,7 @@ function admin(string $path): never
             if (strlen($new) < 10 || strlen($new) > 72) {
                 refuse('Use a new password of 10 to 72 characters.');
             }
-            if (!write_data(AUTH, ['hash' => password_hash($new, PASSWORD_DEFAULT)])) {
-                refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
-            }
+            keep('auth', ['hash' => password_hash($new, PASSWORD_DEFAULT)]);
             $_SESSION['mark'] = password_mark();
             reply(200, ['ok' => true]);
     }

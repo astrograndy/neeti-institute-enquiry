@@ -48,11 +48,75 @@ function write_data(string $file, array $data): bool
     return @file_put_contents($new, GUARD . $json) === strlen(GUARD . $json) && rename($new, $file);
 }
 
+// ---------- Hosting that forgets its files keeps a copy in the Google Sheet ----------
+
+/** Where the note about the last look in the Sheet is: none (nothing saved yet), old (older script) or failed. */
+function store_note(string $name): string
+{
+    return DATA . '/note-' . $name . '.txt';
+}
+
+function store_get(string $name): ?string
+{
+    $note = store_note($name);
+    $wait = str_starts_with($GLOBALS['path'] ?? '', '/admin') ? 10 : 300;
+    if (is_file($note) && (file_get_contents($note) === 'none' || filemtime($note) > time() - $wait)) {
+        return null;
+    }
+    $answer = google(['action' => 'store_get', 'name' => $name]);
+    if (($answer['ok'] ?? false) === true && is_string($answer['text'] ?? null)) {
+        return $answer['text'];
+    }
+    file_put_contents($note, ($answer['ok'] ?? false) === true ? 'none' : ($answer === null ? 'failed' : 'old'));
+    return null;
+}
+
+/** Details named site or auth, from this computer or else from the Sheet. */
+function load(string $name): ?array
+{
+    global $config;
+    $file = DATA . "/$name.php";
+    if (!is_file($file) && ($config['keep_in_sheet'] ?? false)) {
+        $data = json_decode(store_get($name) ?? '', true);
+        is_array($data) && write_data($file, $data);
+    }
+    return read_data($file);
+}
+
+/** Save the details, or stop with the reason. */
+function keep(string $name, array $data): void
+{
+    global $config;
+    if ($config['keep_in_sheet'] ?? false) {
+        // Never save over details that could not be read first.
+        if (load($name) === null && @file_get_contents(store_note($name)) !== 'none') {
+            refuse(@file_get_contents(store_note($name)) === 'old' ? 'Not saved. This hosting keeps changes in your Google Sheet, so put the newest script there first.'
+                : 'Not saved, because Google did not answer. Try again in a minute.', 502);
+        }
+        store_put($name, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+    if (!write_data(DATA . "/$name.php", $data)) {
+        refuse('The data folder cannot be written to. Ask your hosting company to allow it.', 500);
+    }
+}
+
+function store_put(string $name, string $text): void
+{
+    if ((google(['action' => 'store_put', 'name' => $name, 'text' => $text])['ok'] ?? false) !== true) {
+        refuse('Not saved, because the Google Sheet did not accept it. Try again in a minute.', 502);
+    }
+}
+
 /** The institute's details: those saved in the admin panel, or the ones the website came with. */
 function site(): array
 {
+    global $config;
     static $site;
-    return $site ??= read_data(DATA . '/site.php') ?? read_data(DATA . '/default.php');
+    if (!$site && !($site = load('site'))) {
+        $site = read_data(DATA . '/default.php');
+        $site['payment']['upi'] = ($config['upi_id'] ?? '') ?: $site['payment']['upi'];
+    }
+    return $site;
 }
 
 function send(int $status, string $type, string $body): never

@@ -1,6 +1,7 @@
-"""Build the website with its admin panel for PHP hosting: python3 build_php.py OUTPUT_FOLDER [--client]
+"""Build the website with its admin panel for PHP hosting: python3 build_php.py OUTPUT_FOLDER [--client | --render]
 
 With --client it starts with sample details, so nothing of Apex reaches another institute.
+--render is only for Dockerfile.php. The other two have no connection with Render.
 """
 import json
 from pathlib import Path
@@ -64,9 +65,11 @@ def client_site():
 APEX_FILES = ["apex-logo.png", app.BROCHURE.name, "share.png", "favicon.png", "support.webp", "support-still.webp", "trainee-1.webp", "trainee-2.webp"]
 
 
-def build(output, client=False):
+def build(output, client=False, render=False):
     shutil.copytree(SOURCE / "php", output, ignore=lambda folder, names: names if folder.endswith("templates") else [])
     for name in ASSETS:
+        if name == app.BROCHURE.name and not render:
+            continue  # The PDF links to the Render address.
         if not client or name not in APEX_FILES:
             shutil.copy(SOURCE / name, output)
     if not client:
@@ -86,8 +89,13 @@ def build(output, client=False):
     script = "\n".join((SOURCE / name).read_text(encoding="utf-8") for name in ("Code.gs", "Automation.gs"))
     (output / "templates" / "google-script.php").write_text(GUARD + script, encoding="utf-8")
     (output / "templates" / "google-manifest.php").write_text(GUARD + (SOURCE / "appsscript.json").read_text(encoding="utf-8"), encoding="utf-8")
-    (output / "data" / "default.php").write_text(GUARD + json.dumps(client_site() if client else default_site(), ensure_ascii=False), encoding="utf-8")
+    site = client_site() if client else default_site()
+    if not render:
+        site["institute"]["brochure"] = ""
+    (output / "data" / "default.php").write_text(GUARD + json.dumps(site, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), "--client" in sys.argv)
+    build(Path(sys.argv[1]), "--client" in sys.argv, "--render" in sys.argv)
+    if "--render" in sys.argv:
+        shutil.copy(SOURCE / "php-render-config.php", Path(sys.argv[1]) / "config.php")

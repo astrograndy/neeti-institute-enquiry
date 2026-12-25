@@ -83,6 +83,12 @@ class AdminPanelTest(unittest.TestCase):
         self.assertNotRegex((site / "data" / "default.php").read_text(), r"Apex|Hazaribagh|8002471685|trainee-")
         self.assertFalse((site / "apex-logo.png").exists())
 
+    def test_hosting_copies_do_not_need_render(self):
+        for file in self.root.rglob("*"):
+            if file.is_file():
+                self.assertNotIn(b"onrender", file.read_bytes(), file)
+        self.assertNotIn("keep_in_sheet", (self.root / "config.php").read_text())
+
     def test_own_wording_and_class_type(self):
         self.sign_in()
         site = build_php.default_site()
