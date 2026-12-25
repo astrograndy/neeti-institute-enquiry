@@ -141,6 +141,20 @@ function apexInstitute_(workbook) {
   return site;
 }
 
+/** Keep the story in step with the website's admin panel. The sales demo address is never changed from outside. */
+function apexSaveStory_(workbook, story) {
+  const sheet = workbook.getSheetByName(STORY_TAB);
+  if (!sheet || !story || typeof story !== 'object') return {ok: false, error: 'setup_required'};
+  const allowed = STORY.map(([key]) => key).filter(key => key !== 'demo_student_email' && typeof story[key] === 'string');
+  const saved = [];
+  sheet.getRange(1, 1, sheet.getLastRow(), 4).getDisplayValues().forEach((row, index) => {
+    if (!allowed.includes(row[3]) || story[row[3]].length > 45000) return;
+    if (row[1] !== story[row[3]]) sheet.getRange(index + 1, 2).setValue(apexAdminLiteral_(story[row[3]]));
+    saved.push(row[3]);
+  });
+  return {ok: true, saved};
+}
+
 /** The part of the story that the public website shows. Emails and links for staff stay private. */
 function apexPublicProfile_(workbook) {
   const site = apexInstitute_(workbook);

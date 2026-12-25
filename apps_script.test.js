@@ -526,3 +526,16 @@ test('a demo confirmed for the next day does not also get a reminder at once', (
   world.run();
   assert.equal(world.to('asha@example.com').length, 2);
 });
+
+test('the admin panel can update the story, but only with the token and never the sales demo address', () => {
+  const world = google();
+  const post = body => JSON.parse(world.context.doPost({postData: {contents: JSON.stringify(body)}}));
+  const story = {name: 'New Name', courses: 'Tally | Accounts | 2 months | ₹3,000', demo_student_email: 'x@example.com', other: 'x', phone: '+91 90000 00000'};
+  assert.equal(post({action: 'save_story', token: 'wrong', story}).ok, false);
+  const result = post({action: 'save_story', token: world.context.PropertiesService.getScriptProperties().getProperty('WEBHOOK_TOKEN'), story});
+  assert.deepEqual([...result.saved].sort(), ['courses', 'name', 'phone']);
+  const value = key => String(world.sheets['Institute Story'].data.find(row => row[3] === key)[1]).replace(/^'/, '');
+  assert.equal(value('name'), 'New Name');
+  assert.equal(value('phone'), '+91 90000 00000');
+  assert.equal(value('demo_student_email'), '');
+});

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin sign-in | {{name}}</title>
+<link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+</head>
+<body class="sign"><main class="box">
+<div class="brand">{{logo}}{{name}}</div>
+<h1>Sign in</h1>
+<p>Change your website: name, courses, fees, colours and photos.</p>
+<form id="login" data-key="{{key}}">
+  <label>Username<input name="user" autocomplete="username" required value="admin"></label>
+  <label>Password<input name="password" type="password" autocomplete="current-password" required autofocus></label>
+  <button class="primary">Sign in</button>
+  <p id="message" role="alert"></p>
+</form>
+<a href="/">Back to the website</a>
+</main>
+<script>
+const form = document.querySelector('#login');
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = form.querySelector('button');
+  const message = document.querySelector('#message');
+  button.disabled = true;
+  message.textContent = '';
+  try {
+    const response = await fetch('/admin/login', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Admin-Key': form.dataset.key},
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))});
+    const result = await response.json();
+    if (result.ok) { location.reload(); return; }
+    message.textContent = result.message;
+  } catch {
+    message.textContent = 'Could not reach the website. Check your internet and try again.';
+  }
+  button.disabled = false;
+});
+</script>
+</body>
+</html>

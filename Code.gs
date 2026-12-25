@@ -19,9 +19,10 @@ function doPost(event) {
   if (['admin_list', 'admin_update', 'admin_load_settings', 'admin_save_settings'].includes(body.action)) {
     return apexAdminRequest_(body, settings, sheetId);
   }
-  if (raw.length > 12000) return reply_({ok: false, error: 'invalid_body'});
+  if (raw.length > (body.action === 'save_story' ? 200000 : 12000)) return reply_({ok: false, error: 'invalid_body'});
   if (!token || !sheetId) return reply_({ok: false, error: 'setup_required'});
   if (body.token !== token) return reply_({ok: false, error: 'unauthorized'});
+  if (body.action === 'save_story') return reply_(apexSaveStory_(SpreadsheetApp.openById(sheetId), body.story));
 
   if (body.action === 'site_profile') return reply_(apexPublicProfile_(SpreadsheetApp.openById(sheetId)));
 
