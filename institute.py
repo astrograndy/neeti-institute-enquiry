@@ -7,6 +7,8 @@ from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from syllabus import SYLLABUS
+
 GUIDANCE = "Help me choose a course"
 REFRESH_SECONDS = 600
 RETRY_SECONDS = 15
@@ -212,7 +214,8 @@ def fill_page(page, profile, showcase):
         "courses": "".join(f"<option>{escape(course)}</option>" for course in courses),
         "hide_settings": "" if showcase else " hidden",
         # "<" is escaped so that no text can close the script element.
-        "plans": json.dumps(COURSE_PLANS, ensure_ascii=False).replace("<", "\\u003c"),
+        "plans": json.dumps(
+            {name: [*plan, [topic for topic, _ in SYLLABUS[name]["weeks"]]] for name, plan in COURSE_PLANS.items()}, ensure_ascii=False).replace("<", "\\u003c"),
     }
     if not showcase:
         page = re.sub(r"<!--SHOWCASE-->.*?<!--/SHOWCASE-->", "", page, flags=re.S)

@@ -105,6 +105,12 @@ button:disabled { opacity: .65; cursor: wait; }
 .course-card dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0; font-size: .92rem; }
 .course-card dt { font-weight: 600; }
 .course-card dd { margin: 0; }
+/* An opened card should not stretch the cards beside it. */
+.course-grid:has(details[open]) { align-items: start; }
+.weeks { list-style: none; margin: .5rem 0 0; padding: 0 !important; display: grid; gap: .35rem; }
+.weeks b { display: inline-block; min-width: 4.4rem; font-weight: 600; color: #f4f7ff; }
+.weeks li { padding-left: 4.4rem; text-indent: -4.4rem; }
+.weeks b { text-indent: 0; }
 .course-card button { margin-top: auto; border-color: color-mix(in srgb,var(--tint) 55%,transparent); }
 .course-card.unsure { background: none; border-style: dashed; border-top-width: 1px; border-radius: 1.15rem; }
 @media (min-width: 58.01rem) { .course-card.unsure:nth-child(3n + 1) { grid-column: 1 / -1; } }
@@ -377,14 +383,29 @@ const grid = document.querySelector('#course-cards');
 const unsureCard = grid.querySelector('.unsure');
 const basicCards = Array.from(grid.querySelectorAll('.course-card:not(.unsure)'));
 
+const element = (tag, text) => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+};
+// One line for each week. The full syllabus opens after payment.
+function weekList(title) {
+  const weeks = document.createElement('details');
+  const list = document.createElement('ol');
+  list.className = 'weeks';
+  list.append(...plans[title][2].map((topic, index) => {
+    const item = document.createElement('li');
+    item.append(element('b', 'Week ' + (index + 1)), ' ' + topic);
+    return item;
+  }));
+  weeks.append(element('summary', 'What you learn each week'), list);
+  return weeks;
+}
+basicCards.forEach(card => card.querySelector('button').before(weekList(card.querySelector('h3').textContent)));
+
 function courseCard(title) {
   const index = fullCatalog.indexOf(title);
   const group = courseGroups.findIndex(courses => courses.includes(title));
-  const element = (tag, text) => {
-    const node = document.createElement(tag);
-    node.textContent = text;
-    return node;
-  };
   const card = document.createElement('article');
   card.className = 'course-card';
   const practice = document.createElement('ul');
@@ -404,7 +425,7 @@ function courseCard(title) {
   const facts = document.createElement('dl');
   const [duration, fee] = plans[title];
   facts.append(element('dt', 'Duration'), element('dd', duration), element('dt', 'Fee'), element('dd', fee));
-  card.append(element('h3', title), practice, facts, details, action);
+  card.append(element('h3', title), practice, facts, weekList(title), details, action);
   return card;
 }
 
