@@ -20,6 +20,10 @@
   --blue: #6fc7ff;
   --green: #8aebda;
   --violet: #b99aff;
+  --gold: #f0a63a;
+  --sky: #101a2b;
+  --hill: #1d4f8c;
+  --hill-far: #17304f;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
@@ -29,7 +33,7 @@ body {
   background: radial-gradient(ellipse at 78% 14rem,#14302d80,transparent 30rem),
     radial-gradient(ellipse at 18% 20rem,#2427519c,transparent 28rem), #090d17;
 }
-main, footer { width: min(calc(100% - 2.5rem), 68rem); margin-inline: auto; }
+main, footer { width: min(calc(100% - 2.5rem), 72rem); margin-inline: auto; }
 main { padding-top: .75rem; }
 p, li, small, dd { color: var(--text); }
 p { margin: 0 0 .75rem; max-width: 62ch; }
@@ -77,7 +81,8 @@ button:disabled { opacity: .65; cursor: wait; }
 .site-links a:not(.button):hover { text-decoration: underline; }
 
 .hero { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: clamp(1.75rem, 5vw, 4rem); align-items: center; padding-top: clamp(2.5rem, 7vw, 5.5rem); }
-.hero h1 { font-size: clamp(2.35rem, 5.6vw, 4.1rem); line-height: 1.02; letter-spacing: -.05em; }
+.hero:not(:has(.flow)) { grid-template-columns: 1fr; }
+.hero h1 { font-size: clamp(2.6rem, 6.6vw, 5.1rem); line-height: .98; letter-spacing: -.05em; }
 .hero .lead { font-size: 1.12rem; margin: 1.1rem 0 1.5rem; max-width: 44ch; }
 .actions { display: flex; flex-wrap: wrap; gap: .7rem; }
 .ticket { position: relative; border: 1px solid var(--rim); border-radius: 1.4rem; background: var(--glass); box-shadow: inset 0 1px 2px #ffffff25, 0 18px 45px #0006; }
@@ -92,12 +97,70 @@ button:disabled { opacity: .65; cursor: wait; }
 .ticket li:nth-child(3)::before { background: var(--violet); }
 .ticket strong { display: block; color: #f4f7ff; }
 
+.ticket ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.ticket::before, .ticket::after { top: calc(50% - .65rem); }
+.ticket-section > h2 { margin-bottom: 1.25rem; }
+
+/* A booking that travels down a gold line. Without motion, the finished state shows. */
+.flow { padding: 1.5rem; border-radius: 1.6rem; color: #fff; background: linear-gradient(165deg, #14508f, #0a2645 70%); box-shadow: 0 24px 60px #06182e73; }
+.flow-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; font-size: 1.12rem; font-weight: 700; }
+:root .flow #flow-play, :root .flow #flow-play:hover { flex: none; min-height: 2.75rem; padding: .3rem .95rem; font-size: .9rem; color: #fff; background: #ffffff1f; border-color: #ffffff59; box-shadow: none; }
+.flow ol { list-style: none; margin: 0; padding: 0; }
+.flow li { position: relative; padding: 0 0 1.35rem 2.6rem; }
+.flow li:last-child { padding-bottom: .2rem; }
+.flow li::before { content: ""; position: absolute; left: .2rem; top: .15rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--gold); border: 3px solid #0d3a6b; box-shadow: 0 0 0 2px var(--gold); }
+.flow li:not(:last-child)::after { content: ""; position: absolute; left: .7rem; top: 1.6rem; bottom: 0; width: 3px; background: var(--gold); transform-origin: top; }
+.flow strong { display: block; color: #fff; line-height: 1.3; }
+.flow li span { color: #d3e3f5; font-size: .95rem; }
+.flow-foot { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid #ffffff33; font-size: .92rem; color: #d3e3f5; }
+:root .flow .flow-foot a { color: #ffd591; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow.play li > div { animation: arrive .45s ease-out both; animation-delay: calc(var(--step) * .8s); }
+  .flow.play li::before { animation: dot .35s ease-out both; animation-delay: calc(var(--step) * .8s); }
+  .flow.play li::after { animation: draw .5s ease-in both; animation-delay: calc(var(--step) * .8s + .35s); }
+}
+.flow li:nth-child(1) { --step: 0; } .flow li:nth-child(2) { --step: 1; } .flow li:nth-child(3) { --step: 2; } .flow li:nth-child(4) { --step: 3; }
+@keyframes arrive { from { opacity: .25; } }
+@keyframes dot { from { background: #0d3a6b; box-shadow: 0 0 0 2px #5f86b1; } }
+@keyframes draw { from { transform: scaleY(0); } }
+
+/* Four stages on one mountain. The hills meet at the card edges and climb to the flag. */
+.ridge { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--rim); border-radius: 1.6rem; background: var(--sky); }
+.ridge a { display: flex; flex-direction: column; justify-content: space-between; min-height: 21rem; color: inherit; text-decoration: none; }
+.ridge a + a { border-left: 1px solid var(--line); }
+.ridge a > span { padding: 1.3rem 1.3rem 0; }
+.ridge strong { display: block; font-size: 1.3rem; line-height: 1.15; letter-spacing: -.02em; }
+.ridge small { display: block; margin-top: .4rem; font-size: .95rem; }
+.ridge svg { display: block; width: 100%; height: 11rem; }
+.ridge .far { fill: var(--hill-far); } .ridge .near { fill: var(--hill); transition: fill .2s; }
+.ridge a:hover .near, .ridge a:focus-visible .near { fill: #0b63ce; }
+.ridge a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+.ridge a:focus-visible { outline-offset: -4px; border-radius: 1.4rem; }
+
+.finder { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.finder label { display: grid; gap: .3rem; }
+.finder label input, .finder label select { font-weight: 400; }
+#course-count { margin: 1rem 0 .8rem; }
+.projects { list-style: none; margin: 0; padding: 0; }
+.projects li { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: .3rem 2rem; align-items: baseline; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.projects span { font-size: clamp(1.1rem, 2vw, 1.4rem); line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
+.band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; margin-top: clamp(3rem, 7vw, 5rem); padding: clamp(1.6rem, 5vw, 3rem); border-radius: 1.6rem; background: linear-gradient(120deg, #0a2645, #14508f); }
+:root:root:root .band h2 { color: #fff; font-size: clamp(1.7rem, 4vw, 2.7rem); } :root:root:root .band p { color: #d3e3f5; margin: .5rem 0 0; }
+:root:root .band .button, :root:root .band .button:hover { color: #1d1200; background: var(--gold); border-color: var(--gold); box-shadow: none; }
+#courses-button { border-color: transparent; background: none; box-shadow: none; font-weight: 400; color: #e0e8f5; padding: .6rem .75rem; gap: .35rem; }
+#courses-button svg { transition: transform .18s; } #courses-button[aria-expanded="true"] svg { transform: rotate(180deg); }
+#mega { position: absolute; top: calc(100% + .5rem); left: 0; right: 0; max-height: calc(100vh - 6rem); overflow-y: auto; padding: 1.5rem 1.7rem; border: 1px solid var(--rim); border-radius: 1.4rem; background: #1a2230; box-shadow: 0 18px 45px #000a; }
+#mega .course-links { margin-bottom: 1.3rem; gap: 1.1rem 2rem; } #mega .course-links a { text-decoration: none; } #mega .course-links a:hover { text-decoration: underline; }
+.foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem 2.5rem; align-items: start; padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.foot p { margin: 0; } .foot nav { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
+#to-top { position: fixed; right: 2.1rem; bottom: 6.9rem; z-index: 2; width: 2.75rem; padding: 0; background-color: #1a2230; }
 .course-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
 .course-card {
   --tint: var(--blue);
   display: flex; flex-direction: column; gap: .6rem; padding: 1.25rem; min-width: 0;
   border: 1px solid var(--line); border-top: 3px solid var(--tint); border-radius: .5rem .5rem 1.15rem 1.15rem; background: #161e2bd9;
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .course-card { transition: transform .18s; } .course-card:hover { transform: translateY(-3px); } }
 .course-card:nth-child(3n + 2) { --tint: var(--green); }
 .course-card:nth-child(3n) { --tint: var(--violet); }
 .course-card p, .course-card ul { margin: 0; }
@@ -189,10 +252,19 @@ footer p { font-size: .95rem; }
 @media (max-width: 58rem) {
   .course-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .hero, .contact { grid-template-columns: 1fr; }
+  .ridge { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ridge a { min-height: 16rem; } .ridge svg { height: 8rem; } .ridge a:nth-child(3) { border-left: 0; } .ridge a:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .finder { grid-template-columns: repeat(3, minmax(0, 1fr)); } .finder .find { grid-column: 1 / -1; }
+  .foot { grid-template-columns: 1fr; }
 }
 @media (max-width: 40rem) {
   main, footer { width: calc(100% - 2rem); }
-  .site-links a:not(.button) { display: none; }
+  .site-links a:not(.button), #courses-button { display: none; }
+  .ridge a > span { padding: 1rem 1rem 0; } .ridge strong { font-size: 1.1rem; }
+  .finder { grid-template-columns: repeat(2, minmax(0, 1fr)); } .finder label:last-child { grid-column: 1 / -1; }
+  .projects li { grid-template-columns: 1fr; }
+  .band .button { width: 100%; }
+  #to-top { right: 1.35rem; bottom: 5.4rem; }
   .brand { font-size: .95rem; line-height: 1.2; }
   .site-links .button { padding-inline: .85rem; font-size: .92rem; white-space: nowrap; }
   .site-links .wide { display: none; }
@@ -210,19 +282,20 @@ footer p { font-size: .95rem; }
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
 </head>
-<body>
+<body id="top">
 <main>
 <nav class="site-nav" aria-label="Main navigation">
   <button type="button" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
   <div class="brand">{{logo}}{{name}}</div>
   <div class="site-links">
-    <a href="#courses">Courses</a>
+    {{courses_nav}}
     <a href="#contact" data-intent="ask">Ask a question</a>
     <a href="#faq">FAQ</a>
     <!--PAY-LINK-->
     <button type="button" class="theme" aria-label="Use dark theme"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></button>
     <a class="button" href="#contact" data-intent="demo"><span>Book <span class="wide">free </span>demo</span></a>
   </div>
+  <!--SHOWCASE--><div id="mega" hidden><div class="course-links"><!--COURSE-LINKS--></div><a class="button" href="/courses">Compare all courses and fees</a></div><!--/SHOWCASE-->
   <div id="menu" hidden>
     <a href="#courses">Courses</a>
     <a href="#contact" data-intent="demo">Book free demo</a>
@@ -243,20 +316,34 @@ footer p { font-size: .95rem; }
       <a class="button" href="#courses">See courses</a>
     </div>
   </div>
-  <section class="ticket" aria-labelledby="ticket-title">
-    <h2 id="ticket-title">Your free demo class</h2>
+  <!--SHOWCASE--><div class="flow" role="group" aria-labelledby="flow-title">
+    <div class="flow-head"><span id="flow-title">One demo booking, start to finish</span><button type="button" id="flow-play">Play again</button></div>
     <ol>
-      <li><div><strong>Pick a course and a time</strong>Tell us which course interests you and when you are free.</div></li>
-      <li><div><strong>We confirm your slot</strong>A counsellor contacts you to agree the time.</div></li>
-      <li><div><strong>Join online or in the classroom</strong>Try the class first, then decide about joining.</div></li>
+      <li><div><strong>A student asks for a demo</strong><span>Asha, Spoken English, Saturday 11:00 AM</span></div></li>
+      <li><div><strong>The enquiry is saved in Google Sheets</strong><span>The counsellor gets an alert email</span></div></li>
+      <li><div><strong>The counsellor confirms the time</strong><span>One change in the sheet</span></div></li>
+      <li><div><strong>Email, calendar and Meet link go out</strong><span>Nobody has to type them</span></div></li>
     </ol>
-  </section>
+    <div class="flow-foot">Sample details. You build a system like this in <a href="/courses/ai-automation-workflow-builder">AI Automation &amp; Workflow Builder</a>.</div>
+  </div><!--/SHOWCASE-->
 </header>
 
+<!--SHOWCASE--><section class="section" id="paths" aria-labelledby="paths-title">
+  <h2 id="paths-title">Where are you starting from?</h2>
+  <p>Choose your stage to see the courses made for it.</p>
+  <div class="ridge"><!--PATHS--></div>
+</section><!--/SHOWCASE-->
 <section class="section" id="courses" aria-labelledby="courses-title">
   <h2 id="courses-title">Courses</h2>
   <p>Learn online on Google Meet or in our classroom. Choose a course to book its free demo.</p>
   <!--SHOWCASE--><div class="category-tabs" id="category-tabs" role="group" aria-label="Show courses for" data-flagship-classroom="Yashwant Nagar, Hazaribagh" data-flagship-duration="4 weeks" data-flagship-schedule="Saturday and Sunday, 11:00 AM–12:30 PM IST" data-flagship-fee="₹2,999 total, including practice exercises"></div><script type="application/json" id="course-plans">{{plans}}</script><!--/SHOWCASE-->
+  <!--SHOWCASE--><div class="finder" role="search">
+    <label class="find">Search courses<input type="search" id="course-search" placeholder="For example, Excel or English" autocomplete="off"></label>
+    <label>Fee<select id="course-fee"><option value="">Any fee</option><option value="2000">Up to ₹2,000</option><option value="4000">Up to ₹4,000</option></select></label>
+    <label>Duration<select id="course-time"><option value="">Any duration</option><option value="4">Up to 1 month</option><option value="8">Up to 2 months</option></select></label>
+    <label>Order<select id="course-order"><option value="">Suggested</option><option value="fee">Lowest fee first</option><option value="time">Shortest first</option></select></label>
+  </div>
+  <p id="course-count" role="status"></p><!--/SHOWCASE-->
   <div class="course-grid" id="course-cards">
     {{course_cards}}
     <article class="course-card unsure">
@@ -264,6 +351,21 @@ footer p { font-size: .95rem; }
       <p>Tell us what you want to learn and we will suggest one.</p>
       <button type="button" data-intent="ask" data-course="Help me choose a course">Ask a question</button>
     </article>
+  </div>
+</section>
+<!--SHOWCASE--><section class="section" id="projects" aria-labelledby="projects-title">
+  <h2 id="projects-title">What you can build</h2>
+  <p>Every course ends with a project of your own. These are four of them.</p>
+  <ul class="projects"><!--PROJECTS--></ul>
+</section><!--/SHOWCASE-->
+<section class="section ticket-section" aria-labelledby="ticket-title">
+  <h2 id="ticket-title">How the free demo works</h2>
+  <div class="ticket">
+    <ol>
+      <li><div><strong>Pick a course and a time</strong>Tell us which course interests you and when you are free.</div></li>
+      <li><div><strong>We confirm your slot</strong>A counsellor contacts you to agree the time.</div></li>
+      <li><div><strong>Join online or in the classroom</strong>Try the class first, then decide about joining.</div></li>
+    </ol>
   </div>
 </section>
 {{people}}
@@ -357,6 +459,10 @@ footer p { font-size: .95rem; }
   <details><summary>How do I change my demo time?</summary><p>Call or message us with your name, course and current slot. We will confirm the next available time.</p></details>
   {{refund}}
 </section>
+<section class="band" aria-labelledby="band-title">
+  <div><h2 id="band-title">Try one class before you decide</h2><p>The demo is free, online or in the classroom.</p></div>
+  <a class="button" href="#contact" data-intent="demo">Book free demo</a>
+</section>
 </main>
 <footer>
   <!--SHOWCASE--><nav class="course-links" aria-label="All courses"><h2><a href="/courses">All courses and fees</a></h2><!--COURSE-LINKS--></nav><!--/SHOWCASE-->
@@ -364,8 +470,13 @@ footer p { font-size: .95rem; }
     <summary>How we use your details</summary>
     <p>We collect your name, mobile number, email, course and question. They are stored in Google Sheets so our counsellors can reply and arrange your demo. We send follow-up emails only if you ask for them. To see, correct or delete your details, call {{phone}}.</p>
   </details>
-  <p>{{name}}</p>
+  <div class="foot">
+    <div class="brand">{{logo}}{{name}}</div>
+    <p>{{address}}<br><a href="tel:{{tel}}">{{phone}}</a></p>
+    <nav aria-label="Footer"><a href="#courses">Courses</a> <a href="#faq">FAQ</a> <!--PAY-LINK--> <a href="#contact">Contact</a></nav>
+  </div>
 </footer>
+<a class="button" id="to-top" href="#top" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a>
 <!--WHATSAPP-->
 <script>
 const form = document.querySelector('form');
@@ -475,12 +586,41 @@ const controls = choices.map(([name, , learner], index) => {
   });
   return control;
 });
+const search = document.querySelector('#course-search');
+const feeLimit = document.querySelector('#course-fee');
+const timeLimit = document.querySelector('#course-time');
+const order = document.querySelector('#course-order');
+const basicTitles = basicCards.map(card => card.querySelector('h3').textContent);
+const feeOf = title => Number(plans[title][1].replace(/[^0-9]/g, ''));
+const weeksOf = title => plans[title][2].length;
+let selectedTab = 1;
 function showCourses(selected) {
+  selectedTab = selected;
   controls.forEach((control, index) => control.setAttribute('aria-pressed', String(index === selected)));
   const [, courses] = choices[selected];
   // The English and basic courses have no tab of their own.
-  grid.replaceChildren(...courses.map(courseCard), ...(courses === fullCatalog ? basicCards : []), unsureCard);
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = [...courses, ...(courses === fullCatalog ? basicTitles : [])].filter(title => {
+    const text = [title, ...plans[title][2], ...plans[title][3]].join(' ').toLowerCase();
+    return words.every(word => text.includes(word)) && (!feeLimit.value || feeOf(title) <= feeLimit.value) &&
+      (!timeLimit.value || weeksOf(title) <= timeLimit.value);
+  });
+  if (order.value) found.sort((a, b) => order.value === 'fee' ? feeOf(a) - feeOf(b) : weeksOf(a) - weeksOf(b));
+  grid.replaceChildren(...found.map(title => basicCards[basicTitles.indexOf(title)] || courseCard(title)), unsureCard);
+  document.querySelector('#course-count').textContent = found.length
+    ? found.length + (found.length === 1 ? ' course' : ' courses') + (words.length ? ' for “' + search.value.trim() + '”' : '')
+    : 'No course matches. Try another word, or choose any fee and duration.';
 }
+// A search looks through every course, whichever tab was open.
+search.addEventListener('input', () => {
+  learnerCategory = '';
+  showCourses(choices.length - 1);
+});
+[feeLimit, timeLimit, order].forEach(control => control.addEventListener('change', () => showCourses(selectedTab)));
+document.querySelectorAll('[data-tab]').forEach(link => link.addEventListener('click', () => {
+  search.value = feeLimit.value = timeLimit.value = '';
+  controls[link.dataset.tab].click();
+}));
 tabs.append(...controls);
 showCourses(1);
 
@@ -552,22 +692,48 @@ function setSubmitting(submitting) {
   spinner.hidden = !submitting;
   label.textContent = submitting ? 'Sending...' : sendLabel();
 }
-const menu = document.querySelector('#menu');
-const menuButton = document.querySelector('#menu-button');
-function toggleMenu(open) {
-  menu.hidden = !open;
-  menuButton.setAttribute('aria-expanded', String(open));
+// The main menu, and the courses menu where there is one.
+[['#menu-button', '#menu'], ['#courses-button', '#mega']].forEach(([buttonName, menuName]) => {
+  const opener = document.querySelector(buttonName);
+  const menu = document.querySelector(menuName);
+  if (!opener) return;
+  const toggle = open => {
+    menu.hidden = !open;
+    opener.setAttribute('aria-expanded', String(open));
+  };
+  opener.addEventListener('click', () => toggle(menu.hidden));
+  document.addEventListener('click', event => {
+    // Any choice in the menu, or a click elsewhere on the page, closes it.
+    if (!opener.contains(event.target) && (event.target.closest(menuName + ' a') || !menu.contains(event.target))) toggle(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || menu.hidden) return;
+    toggle(false);
+    opener.focus();
+  });
+});
+const flow = document.querySelector('.flow');
+if (flow) {
+  flow.classList.add('play');
+  document.querySelector('#flow-play').addEventListener('click', () => {
+    flow.classList.remove('play');
+    void flow.offsetWidth; // Restarts the animation.
+    flow.classList.add('play');
+  });
 }
-menuButton.addEventListener('click', () => toggleMenu(menu.hidden));
-document.addEventListener('click', event => {
-  // Any choice in the menu, or a click elsewhere on the page, closes it.
-  if (!menuButton.contains(event.target) && (event.target.closest('#menu a') || !menu.contains(event.target))) toggleMenu(false);
-});
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || menu.hidden) return;
-  toggleMenu(false);
-  menuButton.focus();
-});
+// The floating buttons must not cover the form while someone fills it in.
+const helper = document.querySelector('.chat');
+const toTop = document.querySelector('#to-top');
+let formVisible = false;
+function placeFloating() {
+  if (helper) helper.style.visibility = formVisible ? 'hidden' : '';
+  toTop.hidden = formVisible || scrollY < innerHeight * 1.5;
+}
+new IntersectionObserver(([entry]) => {
+  formVisible = entry.isIntersecting;
+  placeFloating();
+}, {rootMargin: '-25% 0px'}).observe(document.querySelector('#enquiry-panel').parentElement);
+addEventListener('scroll', placeFloating, {passive: true});
 setIntent('ask');
 email.addEventListener('input', updateFollowUp);
 modes.forEach(mode => mode.addEventListener('change', updateEmailHelp));

@@ -226,7 +226,12 @@ def fill_page(page, profile, showcase):
     if GUIDANCE not in courses:
         courses.append(GUIDANCE)
     values = {
-        "name": name, "headline": headline, "about": about, "icon": icon, "phone": phone,
+        "name": name, "headline": headline, "about": about, "tel": tel, "address": address,
+        "courses_nav": ('<button type="button" id="courses-button" aria-expanded="false" aria-controls="mega">Courses'
+                        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" '
+                        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>'
+                        if showcase else '<a href="#courses">Courses</a>'),
+        "icon": icon, "phone": phone,
         "contact": "<dl>" + "".join(f"<div>{item}</div>" for item in contact) + "</dl>",
         "course_cards": "\n    ".join(course_card(course, linked=showcase) for course in profile["course_details"]),
         "people": people_section(profile),

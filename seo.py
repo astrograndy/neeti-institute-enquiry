@@ -96,6 +96,35 @@ def course_links():
         for title, _, courses in GROUPS)
 
 
+# Each stage's name, its groups above, and two hills that meet the next stage's at the edges.
+PATHS = [
+    ("School", "Classes 6 to 12", (0, 1), "M0 150 90 118 170 140 300 96V200H0Z", "M0 188 110 150 190 172 300 140V200H0Z"),
+    ("College or graduate", "Skills for a first job", (2,), "M0 96 80 70 180 104 300 60V200H0Z", "M0 140 100 104 200 136 300 100V200H0Z"),
+    ("Working professional", "Save time at work", (3,), "M0 60 110 34 200 70 300 28V200H0Z", "M0 100 90 70 200 104 300 64V200H0Z"),
+    ("Business owner", "Bring in and keep customers", (4,), "M0 28 60 44 300 90V200H0Z", "M0 64 150 14 230 84 300 70V200H0Z"),
+]
+
+
+def paths():
+    """The four stages on the home page. Each opens its tab in the course list."""
+    cards = ""
+    for tab, (name, about, groups, far, near) in enumerate(PATHS):
+        courses = [course for group in groups for course in GROUPS[group][2]]
+        cheapest = min((COURSE_PLANS[course][1] for course in courses), key=lambda fee: int(re.sub(r"[^0-9]", "", fee)))
+        flag = '<path d="M150 14V-14" stroke="#f0a63a" stroke-width="4"/><path d="M150-14l30 9-30 9z" fill="#f0a63a"/>' if tab == 3 else ""
+        cards += (f'<a href="#courses" data-tab="{tab}"><span><strong>{name}</strong><small>{about}</small>'
+                  f'<small>{len(courses)} courses, from {cheapest}</small></span><svg viewBox="0 -20 300 200" preserveAspectRatio="none" '
+                  f'aria-hidden="true"><path class="far" d="{far}"/><path class="near" d="{near}"/>{flag}</svg></a>')
+    return cards
+
+
+def projects():
+    chosen = ("AI Automation & Workflow Builder", "Creative Coding with Scratch", "Excel, Power Query & Reporting Automation",
+              "Business Dashboards with Google Sheets")
+    return "".join(f'<li><span>{escape(SYLLABUS[course]["project"])}</span><a href="/courses/{slug(course)}">{escape(course)}</a></li>'
+                   for course in chosen)
+
+
 def course_title(course):
     """The most descriptive title that search results can show without cutting it."""
     options = (f"{course} Course in {CITY} | Apex Skill Academy", f"{course} Course | Apex Skill Academy",
