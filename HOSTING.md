@@ -14,6 +14,17 @@ Use the complete ZIP for the website and owner admin panel. Extract it into the 
 
 Add your domain or subdomain in the hosting dashboard. At your DNS provider, add the exact records the hosting dashboard gives you. If you already have email on this domain, preserve its mail records. Wait for the host to verify DNS and issue an HTTPS certificate. Test the domain over HTTPS. If the host only serves static sites, keep the Python app on a separate web service and point a subdomain to it.
 
+## Ordinary PHP hosting
+
+The same website can run on shared hosting with PHP 8.1 or newer, cURL and Apache or LiteSpeed. No Python is needed.
+
+1. Run `python3 build_php.py OUTPUT_FOLDER`. Run it again after any change to the pages, courses or fees.
+2. Upload everything inside the folder, including the hidden `.htaccess`, to the main folder of the domain (usually `public_html`). It does not work inside a subfolder.
+3. Fill in `config.php` on the hosting. Never commit or share the filled file.
+4. Open `/check`. `curl`, `token_filled` and `google_link_ok` should all be true.
+
+The owner panel at `/admin` and the `INSTITUTE_FROM_SHEET` mode are not part of the PHP version. `php/index.php` repeats the rules in `enquiry_server.py`, so change both together.
+
 ## Set up the Google Sheet scripts
 
 1. Open the Google Sheet in the account that should own the enquiries. Go to Extensions > Apps Script.
