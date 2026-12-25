@@ -196,7 +196,6 @@ function render_home(array $site): string
     // The examples on the page name this institute's own first course.
     $example = e((string) array_key_first($courses));
     $page = str_replace(['Asha, Spoken English,', 'For example, Excel or English'], ["Asha, $example,", "For example, $example"], $page);
-    $page = preg_replace('/ data-flagship-\w+="[^"]*"/', '', $page);
     $tel = telephone($site);
     $contact = '<div><dt>Call</dt><dd><a href="tel:' . $tel . '">' . e($info['phone']) . '</a></dd></div>'
         . ($info['hours'] ? '<div><dt>Open</dt><dd>' . e($info['hours']) . '</dd></div>' : '')

@@ -352,7 +352,7 @@ const SECTIONS = {
     const info = site.institute;
     const jobs = [
       ['Institute name, phone and address', info.name && info.phone && !info.phone.includes('00000 00000') && info.address && info.city, 'institute'],
-      ['Your own logo', info.logo && info.logo.startsWith('/uploads/') || info.logo && info.name === 'Apex Skill Academy', 'look'],
+      ['Your own logo', info.logo, 'look'],
       ['Courses with fees: ' + site.courses.filter(course => course.visible).length + ' on the website', site.courses.some(course => course.visible), 'courses'],
       ['UPI ID, so that fees reach you', site.payment.upi && site.payment.upi !== 'demo', 'payment'],
       ['Email for new enquiry alerts', site.email.admin_email, 'email'],
