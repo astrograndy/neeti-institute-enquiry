@@ -43,6 +43,7 @@
 :root[data-theme="light"] .success { border-color: #0d8a72; }
 :root[data-theme="light"] .success h2 { color: #0a6e5b; }
 :root[data-theme="light"] .chat { color: #fff; background: #11724a; border-color: #11724a; }
+:root[data-theme="light"] .chat.helper { background: none; border: 0; }
 :root[data-theme="light"] p, :root[data-theme="light"] li, :root[data-theme="light"] dd { color: #46586b; }
 :root[data-theme="light"] h1, :root[data-theme="light"] h2, :root[data-theme="light"] h3, :root[data-theme="light"] dt, :root[data-theme="light"] label, :root[data-theme="light"] .button { color: #0d2137; }
 :root[data-theme="light"] .button.primary, :root[data-theme="light"] .primary, :root[data-theme="light"] #fee { color: #fff; }
