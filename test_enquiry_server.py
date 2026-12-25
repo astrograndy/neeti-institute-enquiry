@@ -122,7 +122,8 @@ class ServerTest(ServerCase):
                 if status == 200:
                     self.assertEqual(b"does not take real payments" in page, upi == "demo")
                     self.assertNotIn(b"{{", page)
-        self.assertEqual(self.request("GET", "/qrcode.js")[0], 200)
+        for path in app.STATIC:
+            self.assertEqual(self.request("GET", path)[0], 200, path)
 
     def test_email_is_required(self):
         self.assertEqual(self.submit(student_email=""), 400)
