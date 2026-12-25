@@ -26,6 +26,7 @@ STATIC = {
     "/qrcode.js": ("text/javascript; charset=utf-8", FORM.with_name("qrcode.js")),
     "/theme.js": ("text/javascript; charset=utf-8", FORM.with_name("theme.js")),
     "/support.webp": ("image/webp", FORM.with_name("support.webp")),
+    "/support-still.webp": ("image/webp", FORM.with_name("support-still.webp")),
     "/theme.css": ("text/css; charset=utf-8", FORM.with_name("theme.css")),
 }
 BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
@@ -266,7 +267,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
                     'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
             if not institute.from_sheet:
                 chat = (chat.replace('class="chat"', 'class="chat helper" aria-label="Chat with us on WhatsApp"')
-                        .replace(">WhatsApp<", '><img src="/support.webp" alt="" width="112" height="112"><span>WhatsApp</span><')
+                        .replace(">WhatsApp<", '><picture><source srcset="/support-still.webp" media="(prefers-reduced-motion: reduce)"><img src="/support.webp" alt="" width="112" height="112"></picture><span>WhatsApp</span><')
                         .replace('<span class="chat-more"> Chat Support ↗</span>', ""))
         if institute.from_sheet and not phone:
             chat = ""
