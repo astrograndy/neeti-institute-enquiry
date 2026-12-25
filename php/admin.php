@@ -44,14 +44,14 @@ function version(): string
 }
 
 /** The name, courses and contact details that the Google script uses in its emails. */
-function send_story(array $site): string
+function story(array $site): array
 {
     $info = $site['institute'];
     if (str_contains($info['phone'], '00000 00000')) {
         $info['name'] = ''; // Still the sample details. Without a name, the script keeps student emails waiting.
     }
     $line = fn($text) => str_replace(['|', "\n"], ['/', ' '], $text);
-    $answer = google(['action' => 'save_story', 'story' => [
+    return [
         'name' => $info['name'], 'headline' => $info['headline'], 'about' => $info['about'], 'phone' => $info['phone'], 'whatsapp' => $info['whatsapp'],
         'address' => $info['address'], 'hours' => $info['hours'], 'refund' => $info['refund'], 'logo' => absolute($info['logo']),
         'brochure' => absolute($info['brochure']), 'fee_link' => $site['payment']['upi'] ? address() . '/payment' : '',
@@ -60,7 +60,15 @@ function send_story(array $site): string
         'admin_email' => $site['email']['admin_email'], 'counsellors' => $site['email']['counsellors'],
         'calendar_id' => $site['email']['calendar_id'], 'email_note' => $site['email']['email_note'],
         'demo_minutes' => (string) $site['email']['demo_minutes'], 'admission_form' => $site['email']['admission_form'],
-    ]]);
+    ];
+}
+
+function send_story(array $site, ?array $before = null): string
+{
+    $old = $before ? story($before) : [];
+    // An empty box that was empty before must not wipe an answer typed straight into the Sheet.
+    $story = array_filter(story($site), fn($value, $key) => $value !== '' || ($old[$key] ?? '') !== '', ARRAY_FILTER_USE_BOTH);
+    $answer = google(['action' => 'save_story', 'story' => $story]);
     return ($answer['ok'] ?? false) === true && isset($answer['saved']) ? 'saved' : ($answer === null ? 'offline' : 'old');
 }
 
@@ -262,13 +270,14 @@ function admin(string $path): never
                 refuse('Someone else saved changes after you opened this page. Reload it before you save.', 409);
             }
             $before = is_file(DATA . '/site.php') ? file_get_contents(DATA . '/site.php') : null;
+            $old = read_data(DATA . '/site.php');
             keep('site', $site);
             if ($before) {
                 file_put_contents(DATA . '/older-' . gmdate('Ymd-His') . '.php', $before);
                 $older = glob(DATA . '/older-*.php');
                 array_map('unlink', array_slice($older, 0, max(0, count($older) - 15)));
             }
-            reply(200, ['ok' => true, 'site' => $site, 'version' => version(), 'emails' => send_story($site)]);
+            reply(200, ['ok' => true, 'site' => $site, 'version' => version(), 'emails' => send_story($site, $old)]);
         case '/admin/script':
             reply(200, ['ok' => true, 'script' => google_script(), 'manifest' => template('google-manifest')]);
         case '/admin/connect':
@@ -287,9 +296,10 @@ function admin(string $path): never
             if (!$last) {
                 refuse('There is no earlier version to go back to.');
             }
+            $old = read_data(DATA . '/site.php');
             keep('site', read_data($last));
             unlink($last);
-            send_story(read_data(DATA . '/site.php'));
+            send_story(read_data(DATA . '/site.php'), $old);
             reply(200, ['ok' => true]);
         case '/admin/password':
             $new = is_string($body['new'] ?? null) ? $body['new'] : '';
