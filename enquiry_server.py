@@ -266,8 +266,8 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
                     'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
             if not institute.from_sheet:
-                chat = (chat.replace('class="chat"', 'class="chat helper" aria-label="Chat with us on WhatsApp"')
-                        .replace(">WhatsApp<", '><picture><source srcset="/support-still.webp" media="(prefers-reduced-motion: reduce)"><img src="/support.webp" alt="" width="112" height="112"></picture><span>WhatsApp</span><')
+                chat = (chat.replace('class="chat"', 'class="chat helper" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"')
+                        .replace(">WhatsApp<", '><picture><source srcset="/support-still.webp" media="(prefers-reduced-motion: reduce)"><img src="/support.webp" alt="" width="112" height="112"></picture><')
                         .replace('<span class="chat-more"> Chat Support ↗</span>', ""))
         if institute.from_sheet and not phone:
             chat = ""
