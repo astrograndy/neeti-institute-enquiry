@@ -7,7 +7,7 @@ const AUTH = DATA . '/auth.php';
 function password_ready(): bool
 {
     global $config;
-    return load('auth') || strlen($config['admin_password']) >= 10;
+    return load('auth') || strlen($config['admin_password']) >= 8;
 }
 
 function password_matches(string $user, string $password): bool
@@ -306,8 +306,8 @@ function admin(string $path): never
             if (!allowed('login', 5, 50, 900) || !password_matches($config['admin_user'], is_string($body['old'] ?? null) ? $body['old'] : '')) {
                 refuse('The current password is wrong.', 401);
             }
-            if (strlen($new) < 10 || strlen($new) > 72) {
-                refuse('Use a new password of 10 to 72 characters.');
+            if (strlen($new) < 8 || strlen($new) > 72) {
+                refuse('Use a new password of 8 to 72 characters.');
             }
             keep('auth', ['hash' => password_hash($new, PASSWORD_DEFAULT)]);
             $_SESSION['mark'] = password_mark();

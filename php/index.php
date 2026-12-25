@@ -187,6 +187,6 @@ if ($path === '/sitemap.xml') {
 if ($path === '/check') {
     reply(200, ['php' => PHP_VERSION, 'curl' => function_exists('curl_init'), 'token_filled' => $config['webhook_token'] !== '',
         'google_link_ok' => (bool) preg_match('#^https://script\.google\.com/macros/s/[\w-]+/exec$#D', $config['webhook_url']),
-        'admin_password_filled' => strlen($config['admin_password']) >= 10, 'can_save' => is_writable(DATA) && is_writable(UPLOADS)]);
+        'admin_password_filled' => strlen($config['admin_password']) >= 8, 'can_save' => is_writable(DATA) && is_writable(UPLOADS)]);
 }
 not_found();
