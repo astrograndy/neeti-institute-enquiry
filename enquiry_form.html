@@ -58,9 +58,18 @@ button:disabled { opacity: .65; cursor: wait; }
 .site-nav {
   position: sticky; top: .75rem; z-index: 3;
   display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem;
-  padding: .4rem .5rem .4rem .9rem; border: 1px solid var(--rim); border-radius: 2rem;
+  padding: .4rem .5rem; border: 1px solid var(--rim); border-radius: 2rem;
   background: #1a2230f2; box-shadow: 0 12px 35px #0007;
 }
+#menu-button { flex: none; flex-direction: column; gap: .28rem; width: 2.75rem; padding: 0; border-color: transparent; background: none; box-shadow: none; }
+#menu-button span { width: 1.25rem; height: 2px; border-radius: 1px; background: currentColor; transition: transform .18s, opacity .18s; }
+#menu-button[aria-expanded="true"] span:nth-child(1) { transform: translateY(.405rem) rotate(45deg); }
+#menu-button[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+#menu-button[aria-expanded="true"] span:nth-child(3) { transform: translateY(-.405rem) rotate(-45deg); }
+#menu { position: absolute; top: calc(100% + .5rem); left: 0; width: min(100%, 19rem); max-height: calc(100vh - 6rem); overflow-y: auto; display: grid; padding: .5rem; border: 1px solid var(--rim); border-radius: 1.2rem; background: #1a2230; box-shadow: 0 18px 45px #000a; }
+#menu a { padding: .7rem .9rem; border-radius: .8rem; color: #f4f7ff; text-decoration: none; }
+#menu a:hover { background: #ffffff14; }
+.brand { margin-right: auto; }
 .brand { display: flex; align-items: center; gap: .6rem; font-weight: 650; }
 .brand img { width: 2.1rem; height: 2.1rem; border-radius: 50%; flex: none; object-fit: cover; }
 .site-links { display: flex; align-items: center; gap: .15rem; }
@@ -171,12 +180,13 @@ footer p { font-size: .95rem; }
   .actions > * { flex: 1 1 100%; }
   .intent button { padding-inline: .5rem; font-size: .95rem; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #menu-button span { transition: none; } html { scroll-behavior: auto; } .spinner { animation: none; } }
 </style>
 </head>
 <body>
 <main>
 <nav class="site-nav" aria-label="Main navigation">
+  <button type="button" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
   <div class="brand">{{logo}}{{name}}</div>
   <div class="site-links">
     <a href="#courses">Courses</a>
@@ -184,6 +194,16 @@ footer p { font-size: .95rem; }
     <a href="#faq">FAQ</a>
     <!--PAY-LINK-->
     <a class="button" href="#contact" data-intent="demo">Book free demo</a>
+  </div>
+  <div id="menu" hidden>
+    <a href="#courses">Courses</a>
+    <a href="#contact" data-intent="demo">Book free demo</a>
+    <a href="#contact" data-intent="ask">Ask a question</a>
+    <!--PAY-LINK-->
+    <!--SHOWCASE--><a href="#trainee-profile">Our trainees</a>
+    <a href="/apex-skill-academy-course-brochure.pdf" target="_blank">Course brochure</a><!--/SHOWCASE-->
+    <a href="#faq">Common questions</a>
+    <a href="#contact">Phone and address</a>
   </div>
 </nav>
 <header class="hero">
@@ -208,7 +228,7 @@ footer p { font-size: .95rem; }
 <section class="section" id="courses" aria-labelledby="courses-title">
   <h2 id="courses-title">Courses</h2>
   <p>Learn online on Google Meet or in our classroom. Choose a course to book its free demo.</p>
-  <!--SHOWCASE--><div class="category-tabs" id="category-tabs" role="group" aria-label="Show courses for" data-flagship-classroom="Yashwant Nagar, Hazaribagh" data-flagship-duration="4 weeks" data-flagship-schedule="Saturday and Sunday, 11:00 AM–12:30 PM IST" data-flagship-fee="₹2,999 total, including practice exercises"></div><!--/SHOWCASE-->
+  <!--SHOWCASE--><div class="category-tabs" id="category-tabs" role="group" aria-label="Show courses for" data-flagship-classroom="Yashwant Nagar, Hazaribagh" data-flagship-duration="4 weeks" data-flagship-schedule="Saturday and Sunday, 11:00 AM–12:30 PM IST" data-flagship-fee="₹2,999 total, including practice exercises"></div><script type="application/json" id="course-plans">{{plans}}</script><!--/SHOWCASE-->
   <div class="course-grid" id="course-cards">
     {{course_cards}}
     <article class="course-card unsure">
@@ -305,7 +325,7 @@ footer p { font-size: .95rem; }
   <h2 id="faq-title">Questions people ask</h2>
   <details><summary>Can I join as a beginner?</summary><p>Tell us what you already know when you ask or book. Your counsellor will suggest a course at the right level.</p></details>
   <details><summary>Does the demo class cost anything?</summary><p>No. The demo is free, and booking one does not commit you to joining.</p></details>
-  <details><summary>How do I find out the fees?</summary><p>Your counsellor will confirm the course fee, what it includes, and the cancellation and refund terms before you pay.</p></details>
+  <details><summary>How do I find out the fees?</summary><p>Fees that are fixed are shown with the course. Your counsellor will confirm the fee, what it includes, and the cancellation and refund terms before you pay.</p></details>
   <details><summary>How do I change my demo time?</summary><p>Call or message us with your name, course and current slot. We will confirm the next available time.</p></details>
   {{refund}}
 </section>
@@ -352,6 +372,7 @@ const fullCatalog = courseGroups.flat();
 const courseExercises = [["Format a document","Build a spreadsheet","Organise files in a shared folder"],["Build a Scratch animation","Use loops and conditions","Make a short interactive game"],["Turn a topic into research questions","Check AI answers against sources","Present your findings"],["Spot suspicious links","Create safer passwords","Recognise misleading AI content"],["Make a revision quiz","Check sources","Prepare an original presentation"],["Write a script with variables","Use loops and functions","Build a short quiz"],["Write a prompt with context","Compare two outputs","Check claims against evidence"],["Write spreadsheet formulas","Build a chart","Summarise a table"],["Design a landing page","Add an enquiry form","Test it on a phone"],["Capture leads with a form","Connect Sheets and email","Stop reminders after booking"],["Build a prompt library","Draft a short report","Check AI output before sharing"],["Clean a dataset","Query it with SQL","Build a Power BI dashboard"],["Read a spreadsheet with Python","Clean data","Generate a report"],["Build a portfolio page","Tailor a CV","Practise a mock interview"],["Summarise meeting notes","Draft work emails","Verify outputs before sharing"],["Import data with Power Query","Clean recurring reports","Refresh a dashboard"],["Map a team process","Automate an approval","Log and test the results"],["Prepare a source library","Test an FAQ assistant","Route unanswered questions"],["Plan a content calendar","Draft campaign assets","Review copy for accuracy"],["Capture enquiries","Set up staff alerts","Track follow-ups"],["Define a target audience","Draft a campaign","Measure responses"],["Build a landing page","Connect a lead form","Test enquiry delivery"],["Write customer FAQs","Design a handoff","Test sample conversations"],["Organise business data","Build a KPI dashboard","Share a weekly report"]];
 const intermediateCourses = new Set([11,12,15,16,17,23]);
 const tabs = document.querySelector('#category-tabs');
+const plans = JSON.parse(document.querySelector('#course-plans').textContent);
 const grid = document.querySelector('#course-cards');
 const unsureCard = grid.querySelector('.unsure');
 const basicCards = Array.from(grid.querySelectorAll('.course-card:not(.unsure)'));
@@ -375,12 +396,15 @@ function courseCard(title) {
     element('p', title === 'AI Automation & Workflow Builder'
       ? 'Planned batch: ' + plan.flagshipDuration + ', ' + plan.flagshipSchedule + ', ' + plan.flagshipFee +
         '. Classroom: ' + plan.flagshipClassroom + '. Ask us to confirm the next batch and fee.'
-      : 'Ask us about duration, fees and the next batch.'));
+      : 'Ask us when the next batch starts.'));
   const action = element('button', 'Book free demo');
   action.type = 'button';
   action.setAttribute('aria-label', 'Book a free demo of ' + title);
   action.addEventListener('click', () => openForm('demo', title));
-  card.append(element('h3', title), practice, details, action);
+  const facts = document.createElement('dl');
+  const [duration, fee] = plans[title];
+  facts.append(element('dt', 'Duration'), element('dd', duration), element('dt', 'Fee'), element('dd', fee));
+  card.append(element('h3', title), practice, facts, details, action);
   return card;
 }
 
@@ -478,6 +502,22 @@ function setSubmitting(submitting) {
   spinner.hidden = !submitting;
   label.textContent = submitting ? 'Sending...' : sendLabel();
 }
+const menu = document.querySelector('#menu');
+const menuButton = document.querySelector('#menu-button');
+function toggleMenu(open) {
+  menu.hidden = !open;
+  menuButton.setAttribute('aria-expanded', String(open));
+}
+menuButton.addEventListener('click', () => toggleMenu(menu.hidden));
+document.addEventListener('click', event => {
+  // Any choice in the menu, or a click elsewhere on the page, closes it.
+  if (!menuButton.contains(event.target) && (event.target.closest('#menu a') || !menu.contains(event.target))) toggleMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || menu.hidden) return;
+  toggleMenu(false);
+  menuButton.focus();
+});
 setIntent('ask');
 email.addEventListener('input', updateFollowUp);
 modes.forEach(mode => mode.addEventListener('change', updateEmailHelp));

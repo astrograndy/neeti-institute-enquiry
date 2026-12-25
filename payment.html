@@ -20,7 +20,8 @@ a { color: #abe6ff; }
 .panel { padding: 1.4rem; border: 1px solid #ffffff35; border-radius: 1.4rem; background: linear-gradient(145deg,#293441da,#151b28ed); }
 .demo { padding: .75rem 1rem; border: 1px solid #f3cf7a80; border-radius: .9rem; color: #ffe7ad; background: #3a2f14b0; }
 label { display: block; font-weight: 600; margin-bottom: .35rem; }
-input { width: 100%; min-height: 2.9rem; font: inherit; color: inherit; background: #0b111d; border: 1px solid #ffffff5c; border-radius: .8rem; padding: .65rem .75rem; }
+select { margin-bottom: 1rem; }
+input, select { width: 100%; min-height: 2.9rem; font: inherit; color: inherit; background: #0b111d; border: 1px solid #ffffff5c; border-radius: .8rem; padding: .65rem .75rem; }
 #qr { width: min(100%, 17rem); margin: 1.25rem auto .75rem; padding: .9rem; border-radius: 1rem; background: #fff; }
 #qr svg, #qr img { display: block; width: 100%; height: auto; }
 .id { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem .75rem; margin-bottom: 1rem; }
@@ -40,6 +41,7 @@ li + li { margin-top: .4rem; }
   <p>Pay only after your counsellor confirms the course and the fee.</p>
   {{demo}}
   <section class="panel" aria-label="UPI payment">
+    <div id="course-field" hidden><label for="course">Course</label><select id="course"><option value="">Choose your course</option>{{course_options}}</select></div>
     <div id="amount-field" hidden><label for="amount">Amount in ₹</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="For example, 2999" aria-describedby="status"></div>
     <div id="qr">{{qr}}</div>
     {{upi_line}}
@@ -62,6 +64,7 @@ const open = document.querySelector('#open');
 const status = document.querySelector('#status');
 const demo = upi === 'demo';
 const uploaded = Boolean(box.querySelector('img'));
+const course = document.querySelector('#course');
 
 function show() {
   const text = amount.value.replace(/[,\s₹]/g, '');
@@ -70,16 +73,21 @@ function show() {
   box.hidden = !valid;
   open.hidden = !valid || demo || !upi;
   if (!valid) return;
-  const link = 'upi://pay?pa=' + upi + '&pn=' + encodeURIComponent(name) + (text ? '&am=' + Number(text).toFixed(2) : '') + '&cu=INR&tn=Course%20fee';
+  const link = 'upi://pay?pa=' + upi + '&pn=' + encodeURIComponent(name) + (text ? '&am=' + Number(text).toFixed(2) : '') + '&cu=INR&tn=' + encodeURIComponent((course.value || 'Course fee').replace(/[^\w ]+/g, ' ').replace(/ +/g, ' ').slice(0, 50).trim());
   open.href = link;
   if (uploaded) return;
   const code = qrcode(0, 'M');
-  code.addData(demo ? 'DEMO ONLY. No payment. ' + name + (text ? ', Rs ' + text : '') : link);
+  code.addData(demo ? 'DEMO ONLY. No payment. ' + name + (course.value ? ', ' + course.value : '') + (text ? ', Rs ' + text : '') : link);
   code.make();
   box.innerHTML = code.createSvgTag({cellSize: 4, margin: 0, scalable: true, alt: 'UPI QR code', title: 'UPI QR code'});
 }
 // An uploaded QR image has a fixed amount, or none, so it cannot follow this field.
 document.querySelector('#amount-field').hidden = uploaded;
+document.querySelector('#course-field').hidden = uploaded || course.options.length < 2;
+course.addEventListener('change', () => {
+  amount.value = course.selectedOptions[0].dataset.fee || '';
+  show();
+});
 amount.addEventListener('input', show);
 show();
 document.querySelector('#copy')?.addEventListener('click', async () => {
