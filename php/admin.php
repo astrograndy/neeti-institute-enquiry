@@ -19,7 +19,7 @@ function password_matches(string $user, string $password): bool
     }
     // Both are always checked, so the time taken does not tell which one was wrong.
     $right = $saved ? password_verify($password, $saved['hash']) : hash_equals($config['admin_password'], $password);
-    return hash_equals($config['admin_user'], $user) && $right;
+    return hash_equals(strtolower($config['admin_user']), strtolower($user)) && $right;
 }
 
 /** Changes whenever the password does, which signs out every other browser. */
