@@ -83,6 +83,7 @@ class ServerTest(ServerCase):
             self.assertTrue(duration)
         with patch.dict(os.environ, {"UPI_ID": "apex@upi"}):
             self.assertEqual(self.request("GET", "/payment")[1].count(b"data-fee="), 29)
+            self.assertNotIn(b'id="copy"', self.request("GET", "/payment")[1])
 
     def test_payment_page_follows_the_upi_setting(self):
         for upi, status in (("", 404), ("not a upi id", 404), ("<b>@x", 404), ("demo", 200), ("apex@upi", 200)):

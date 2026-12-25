@@ -300,16 +300,18 @@ class EnquiryHandler(BaseHTTPRequestHandler):
                 if self.server.institute.from_sheet else {name: fee for name, (_, fee) in COURSE_PLANS.items()})
         # Only a single plain amount can go into the QR code, not "from ₹500 a month".
         fees = {name: re.sub(r"[₹,\s]", "", fee) for name, fee in fees.items()}
+        options = "".join(f'<option data-fee="{fee}">{escape(name)}</option>' for name, fee in fees.items()
+                          if re.fullmatch(r"[0-9]{1,6}", fee))
         upi, demo = escape(settings["upi"]), settings["upi"] == DEMO_UPI
         values = {
             "name": escape(profile["name"]), "upi": upi, "proof": proof,
-            "course_options": "".join(f'<option data-fee="{fee}">{escape(name)}</option>' for name, fee in fees.items()
-                                      if re.fullmatch(r"[0-9]{1,6}", fee)),
+            "course_options": options,
             "logo": f'<img src="{escape(profile["logo"])}" alt="">' if profile["logo"] else "",
             "demo": '<p class="demo">Demo only. This QR code does not take real payments.</p>' if demo else "",
             "qr": '<img src="/payment/qr" alt="Payment QR code">' if settings["qr"] else "",
             "upi_line": (f'<div class="id"><strong>{upi}</strong><button type="button" id="copy">Copy UPI ID</button></div>'
-                         if upi and not demo else ""),
+                         # A bare UPI ID invites any amount, so it is shown only where fees are not fixed.
+                         if upi and not demo and (settings["qr"] or not options) else ""),
         }
         page = PAYMENT_PAGE.read_text(encoding="utf-8")
         return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], page)
