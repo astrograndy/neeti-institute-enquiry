@@ -14,7 +14,7 @@ const STORY_TAB = 'Institute Story';
 const STORY_HEADERS = ['Story / कहानी', 'Fill here / यहाँ भरें', 'Example / उदाहरण', 'key (do not change)'];
 // Everything that differs between institutes. The workflow below stays the same for all of them.
 const STORY = [
-  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Sharma Classes'],
+  ['name', 'Our institute is called / हमारे इंस्टीट्यूट का नाम है', 'Your institute name'],
   ['headline', 'In one line, we help students to / एक लाइन में, हम सिखाते हैं', 'Speak English with confidence'],
   ['about', 'A little more about us / हमारे बारे में थोड़ा और', 'Small batches for school and college students. Ask about a free demo.'],
   ['courses', 'We teach these courses, one per line: name | what they learn | duration | fee / हम ये कोर्स पढ़ाते हैं, हर लाइन में एक: नाम | क्या सीखेंगे | समय | फीस', 'Spoken English | Speak with confidence | 3 months | ₹3,000\nComputer Basics'],
@@ -309,11 +309,13 @@ function apexDemos_(job, leads) {
     try {
       if (lead.demo_status === 'Cancelled' && lead.calendar_event && lead.calendar_status !== 'Cancelled') {
         try {
-          Calendar.Events.remove('primary', lead.calendar_event, {sendUpdates: 'all'});
+          Calendar.Events.remove('primary', lead.calendar_event, {sendUpdates: 'none'});
         } catch (error) {
           // The owner may have deleted it in Google Calendar already.
           if (!/deleted|not found/i.test(error.message)) throw error;
         }
+        const student = contacts.get(lead.request_id);
+        if (student && lead.demo_at instanceof Date && lead.demo_at > job.now) apexDemoEmail_(job, lead, student, '');
         apexSet_(job.workbook, lead.request_id, {calendar_status: 'Cancelled', meet_link: '', demo_reminder: ''});
         continue;
       }
@@ -329,15 +331,38 @@ function apexDemos_(job, leads) {
         if (!lead.calendar_status.startsWith('Booked')) report('demo_at is in the past');
         continue;
       }
+      if (email && !apexCanEmail_()) {
+        report('Waiting for the daily email limit to reset');
+        continue;
+      }
       const event = apexSaveEvent_(job, lead, email && apexStudent_(job, email));
+      // Marked as booked after sending, so a failed email is tried again.
+      if (email) apexDemoEmail_(job, lead, email, event);
       apexSet_(job.workbook, lead.request_id, {
-        calendar_status: booked, meet_link: event.hangoutLink || '', calendar_event: event.id, demo_reminder: ''
+        calendar_status: booked, meet_link: event.hangoutLink || '', calendar_event: event.id,
+        demo_reminder: email && lead.demo_at - job.now <= DAY_MS ? 'Skipped (just confirmed)' : ''
       });
     } catch (error) {
       report('Calendar error: ' + error.message);
       job.errors.push('Demo booking for ' + lead.request_id + ': ' + error.message);
     }
   }
+}
+
+/** Google's own invitation shows the account holder's name, so the institute sends its own email instead. */
+function apexDemoEmail_(job, lead, email, event) {
+  const when = Utilities.formatDate(lead.demo_at, APEX.timezone, "EEEE, d MMMM 'at' h:mm a") + ' IST';
+  const online = apexDetail_(lead, 'Preferred learning mode').startsWith('Online');
+  const link = event && (event.hangoutLink || lead.meet_link);
+  apexSend_(job, apexStudent_(job, email),
+    (event ? 'Your free demo class is confirmed' : 'Your free demo class is cancelled') + ' | ' + job.site.name, [
+      apexGreeting_(lead.student_name),
+      'Your free demo class' + apexAbout_(lead.course) + (event ? ' is confirmed for ' + when + '.' : ' on ' + when + ' is cancelled.'),
+      !event ? '' : online ? (link ? 'Join on Google Meet: ' + link : 'We will send you the Google Meet link before the class.')
+        : job.site.address ? 'Address: ' + job.site.address : '',
+      event ? 'Need another time? Reply to this email or call us.' : 'To choose a new time, reply to this email or call us.',
+      apexSignature_(job)
+    ].filter(Boolean).join('\n\n'));
 }
 
 function apexSaveEvent_(job, lead, email) {
@@ -361,7 +386,7 @@ function apexSaveEvent_(job, lead, email) {
   if (online) {
     event.conferenceData = {createRequest: {requestId: id, conferenceSolutionKey: {type: 'hangoutsMeet'}}};
   }
-  const options = {conferenceDataVersion: 1, sendUpdates: 'all'};
+  const options = {conferenceDataVersion: 1, sendUpdates: 'none'};
   if (!lead.calendar_event) {
     try {
       return Calendar.Events.insert(event, 'primary', options);

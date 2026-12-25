@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pay your course fee | {{name}}</title>
+<style>
+:root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f4f7ff; background: #090d17; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; line-height: 1.55; background: radial-gradient(ellipse at 78% 14rem,#14302d80,transparent 30rem), radial-gradient(ellipse at 18% 20rem,#2427519c,transparent 28rem), #090d17; }
+main { width: min(calc(100% - 2rem), 27rem); margin: 0 auto; padding: 1.25rem 0 3rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 650; color: inherit; text-decoration: none; margin-bottom: 1.5rem; }
+.brand img { width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; }
+h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -.03em; margin: 0 0 .5rem; }
+p { color: #b9c4d4; margin: 0 0 1rem; }
+a { color: #abe6ff; }
+:focus-visible { outline: 2px solid #a9eefe; outline-offset: 3px; }
+.panel { padding: 1.4rem; border: 1px solid #ffffff35; border-radius: 1.4rem; background: linear-gradient(145deg,#293441da,#151b28ed); }
+.demo { padding: .75rem 1rem; border: 1px solid #f3cf7a80; border-radius: .9rem; color: #ffe7ad; background: #3a2f14b0; }
+label { display: block; font-weight: 600; margin-bottom: .35rem; }
+input { width: 100%; min-height: 2.9rem; font: inherit; color: inherit; background: #0b111d; border: 1px solid #ffffff5c; border-radius: .8rem; padding: .65rem .75rem; }
+#qr { width: min(100%, 17rem); margin: 1.25rem auto .75rem; padding: .9rem; border-radius: 1rem; background: #fff; }
+#qr svg, #qr img { display: block; width: 100%; height: auto; }
+.id { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem .75rem; margin-bottom: 1rem; }
+.id strong { overflow-wrap: anywhere; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font: inherit; font-weight: 650; color: #f5faff; text-decoration: none; cursor: pointer; border: 1px solid #a4d5ec73; border-radius: 2rem; padding: .5rem 1.1rem; background: linear-gradient(160deg,#ffffff2e,#a6d3ec13 55%,#67c6df45); }
+.primary { width: 100%; color: #07202b; border-color: #d9f8ff; background: linear-gradient(160deg,#c9f4ff,#7fd3ee); }
+#status { text-align: center; margin: .75rem 0 0; }
+#status:empty { display: none; }
+ol { color: #b9c4d4; padding-left: 1.2rem; margin: 1.4rem 0; }
+li + li { margin-top: .4rem; }
+</style>
+</head>
+<body>
+<main data-upi="{{upi}}" data-name="{{name}}">
+  <a class="brand" href="/">{{logo}}{{name}}</a>
+  <h1>Pay your course fee</h1>
+  <p>Pay only after your counsellor confirms the course and the fee.</p>
+  {{demo}}
+  <section class="panel" aria-label="UPI payment">
+    <div id="amount-field" hidden><label for="amount">Amount in ₹</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="For example, 2999" aria-describedby="status"></div>
+    <div id="qr">{{qr}}</div>
+    {{upi_line}}
+    <a class="button primary" id="open" hidden>Pay with a UPI app</a>
+    <p id="status" role="status"></p>
+  </section>
+  <ol>
+    <li>Scan the QR code with any UPI app, or open the app from this page on your phone.</li>
+    <li>Check that the amount and the name are right before you pay.</li>
+    <li>{{proof}}</li>
+  </ol>
+  <a href="/">Back to the website</a>
+</main>
+<script src="/qrcode.js"></script>
+<script>
+const {upi, name} = document.querySelector('main').dataset;
+const box = document.querySelector('#qr');
+const amount = document.querySelector('#amount');
+const open = document.querySelector('#open');
+const status = document.querySelector('#status');
+const demo = upi === 'demo';
+const uploaded = Boolean(box.querySelector('img'));
+
+function show() {
+  const text = amount.value.replace(/[,\s₹]/g, '');
+  const valid = text === '' || (/^\d{1,6}(\.\d{1,2})?$/.test(text) && Number(text) > 0);
+  status.textContent = valid ? '' : 'Enter the amount as a number, such as 2999.';
+  box.hidden = !valid;
+  open.hidden = !valid || demo || !upi;
+  if (!valid) return;
+  const link = 'upi://pay?pa=' + upi + '&pn=' + encodeURIComponent(name) + (text ? '&am=' + Number(text).toFixed(2) : '') + '&cu=INR&tn=Course%20fee';
+  open.href = link;
+  if (uploaded) return;
+  const code = qrcode(0, 'M');
+  code.addData(demo ? 'DEMO ONLY. No payment. ' + name + (text ? ', Rs ' + text : '') : link);
+  code.make();
+  box.innerHTML = code.createSvgTag({cellSize: 4, margin: 0, scalable: true, alt: 'UPI QR code', title: 'UPI QR code'});
+}
+// An uploaded QR image has a fixed amount, or none, so it cannot follow this field.
+document.querySelector('#amount-field').hidden = uploaded;
+amount.addEventListener('input', show);
+show();
+document.querySelector('#copy')?.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(upi);
+    status.textContent = 'UPI ID copied.';
+  } catch {
+    status.textContent = 'Press and hold the UPI ID to copy it.';
+  }
+});
+</script>
+</body>
+</html>

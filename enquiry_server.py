@@ -16,10 +16,12 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from institute import BUILTIN, GUIDANCE, Institute, fill_page
-from apex_admin import ADMIN_PAGE, MAX_REQUEST, Admin, SheetError, qr_image
+from apex_admin import ADMIN_PAGE, MAX_REQUEST, UPI, Admin, SheetError, qr_image
 
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
+PAYMENT_PAGE = FORM.with_name("payment.html")
+QR_SCRIPT = FORM.with_name("qrcode.js")
 BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
 LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom", "Not decided yet")
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -43,6 +45,7 @@ COURSES = {
 WAITING_PAGE = (b'<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="5">'
                 b'<meta name="viewport" content="width=device-width,initial-scale=1"><title>One moment</title>'
                 b'<p>The enquiry form is starting. This page reloads by itself.</p></html>')
+DEMO_UPI = "demo"
 FORMULA_START = ("=", "+", "-", "@")
 FIELD_LIMITS = {"student_name": 150, "mobile": 40, "course": 200, "question": 1200}
 REQUEST_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}")
@@ -81,6 +84,12 @@ class EnquiryServer(ThreadingHTTPServer):
         self.institute = Institute(endpoint, token, from_sheet)
         self.submission_limit = SubmissionLimit()
         super().__init__(address, EnquiryHandler)
+
+
+def payment_upi():
+    """The UPI ID from UPI_ID, "demo" for a page that takes no money, or nothing."""
+    upi = os.environ.get("UPI_ID", "").strip()
+    return upi if upi == DEMO_UPI or UPI.fullmatch(upi) else ""
 
 
 def forward_enquiry(endpoint, token, raw, courses=COURSES):
@@ -225,6 +234,9 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             chat = ""
         page = fill_page(FORM.read_text(encoding="utf-8"), profile, showcase=not institute.from_sheet)
         page = page.replace("<!--WHATSAPP-->", chat)
+        if payment_upi() or (self.server.admin.enabled and settings["payments_enabled"]):
+            page = page.replace("<!--PAY-LINK-->", '<a href="/payment">Pay fees</a>')
+            page = page.replace("<!--PAY-->", '<p class="pay">Already joined? <a href="/payment">Pay your course fee</a></p>')
         for key, value in ({} if institute.from_sheet else settings["flagship"]).items():
             replacement = f'data-flagship-{key}="{escape(value, quote=True)}"'
             page = re.sub(rf'data-flagship-{key}="[^"]*"', lambda _: replacement, page, count=1)
@@ -248,6 +260,8 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_content(200, "image/png", LOGO.read_bytes())
         elif path == f"/{BROCHURE.name}":
             self.send_content(200, "application/pdf", BROCHURE.read_bytes())
+        elif path == "/qrcode.js":
+            self.send_content(200, "text/javascript; charset=utf-8", QR_SCRIPT.read_bytes())
         elif path == "/healthz":
             self.send_json(200, {"ok": True})
         elif path == "/admin":
@@ -260,14 +274,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             settings = self.payment_settings()
             if not settings:
                 return
-            upi = escape(settings["upi"])
-            name = escape((self.server.institute.current() or {"name": "Institute"})["name"])
-            qr = '<img src="/payment/qr" width="260" alt="Payment QR code">' if settings["qr"] else ""
-            page = ('<!doctype html><html lang="en"><meta charset="utf-8">'
-                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                    f'<title>{name} payment</title><main><h1>{name} payment</h1>'
-                    '<p>Pay only after your counsellor confirms the fee.</p>'
-                    f'<p>{upi}</p>{qr}</main></html>')
+            page = self.render_payment(settings)
             self.send_content(200, "text/html; charset=utf-8", page.encode())
         elif path == "/payment/qr":
             settings = self.payment_settings()
@@ -281,6 +288,26 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def render_payment(self, settings):
+        profile = self.server.institute.current() or {**BUILTIN, "name": "Institute", "logo": "", "whatsapp": ""}
+        phone = profile["whatsapp"] if self.server.institute.from_sheet else settings["phone"]
+        proof = "Keep the payment receipt and share it with your counsellor."
+        if re.fullmatch(r"[1-9][0-9]{7,14}", phone):
+            message = urlencode({"text": f"Hi {profile['name']}, I have paid my course fee. Here is the receipt."})
+            proof = (f'Send the receipt <a href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
+                     'target="_blank" rel="noopener noreferrer">on WhatsApp</a>, so we can confirm your seat.')
+        upi, demo = escape(settings["upi"]), settings["upi"] == DEMO_UPI
+        values = {
+            "name": escape(profile["name"]), "upi": upi, "proof": proof,
+            "logo": f'<img src="{escape(profile["logo"])}" alt="">' if profile["logo"] else "",
+            "demo": '<p class="demo">Demo only. This QR code does not take real payments.</p>' if demo else "",
+            "qr": '<img src="/payment/qr" alt="Payment QR code">' if settings["qr"] else "",
+            "upi_line": (f'<div class="id"><strong>{upi}</strong><button type="button" id="copy">Copy UPI ID</button></div>'
+                         if upi and not demo else ""),
+        }
+        page = PAYMENT_PAGE.read_text(encoding="utf-8")
+        return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], page)
+
     def payment_settings(self):
         """Return the settings if payments are published; otherwise send the error page."""
         admin = self.server.admin
@@ -292,6 +319,8 @@ class EnquiryHandler(BaseHTTPRequestHandler):
                 return None
             if admin.settings()["payments_enabled"]:
                 return admin.settings()
+        if payment_upi():
+            return {**admin.settings(), "upi": payment_upi(), "qr": ""}
         self.send_error(404)
         return None
 
