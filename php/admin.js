@@ -42,14 +42,14 @@ function touch() {
 
 let fieldNumber = 0;
 function field(from, spec) {
-  const {key, label, hi, help, kind = 'text', full} = spec;
+  const {key, label, help, kind = 'text', full} = spec;
   const id = 'f' + (++fieldNumber);
   const set = value => { from[key] = value; touch(); spec.changed?.(value); };
   let control;
   if (kind === 'check') {
     const box = make('input', {type: 'checkbox', checked: from[key], on: {change: () => set(box.checked)}});
     return make('div', {className: 'field' + (full ? ' full' : '')}, make('label', {className: 'check'}, box, make('span', {text: label})),
-      hi && make('span', {text: hi, lang: 'hi'}), help && make('small', {text: help}));
+      help && make('small', {text: help}));
   }
   if (kind === 'area') control = make('textarea', {id, value: from[key], rows: spec.rows || 3, on: {input: () => set(control.value)}});
   else if (kind === 'lines') {
@@ -73,7 +73,7 @@ function field(from, spec) {
   } else if (kind === 'picture' || kind === 'pdf') control = file(from, spec, set, id);
   else control = make('input', {id, type: spec.type || 'text', value: from[key], placeholder: spec.example || '', on: {input: () => set(control.value)}});
   return make('div', {className: 'field' + (full || kind === 'area' || kind === 'lines' ? ' full' : '')},
-    make('label', {htmlFor: id, text: label}), hi && make('span', {text: hi, lang: 'hi'}), control, help && make('small', {text: help}));
+    make('label', {htmlFor: id, text: label}), control, help && make('small', {text: help}));
 }
 
 // Phone photos are several megabytes, so they are made smaller before they are sent.
@@ -178,24 +178,24 @@ const rupees = fee => '₹' + Number(fee || 0).toLocaleString('en-IN');
 const stageName = id => site.stages.find(stage => stage.id === id)?.name || 'No stage';
 
 const courseFields = () => [
-  {key: 'name', label: 'Course name', hi: 'कोर्स का नाम', full: true},
-  {key: 'fee', label: 'Full fee in ₹', hi: 'पूरी फीस, सिर्फ़ अंक', kind: 'number', max: 999999},
-  {key: 'stage', label: 'Stage', hi: 'किसके लिए', kind: 'select', options: () => site.stages.map(stage => [stage.id, stage.name])},
-  {key: 'length', label: 'Duration', hi: 'कितना समय', kind: 'number', max: 60},
-  {key: 'unit', label: 'Days, weeks or months', hi: 'दिन, हफ़्ते या महीने', kind: 'select', options: () => [['days', 'Days'], ['weeks', 'Weeks'], ['months', 'Months']]},
-  {key: 'goal', label: 'In one line, what will students be able to do?', hi: 'एक लाइन में, सीखकर क्या कर पाएँगे', kind: 'area', rows: 2},
-  {key: 'points', label: 'What they practise, one per line', hi: 'क्या-क्या करेंगे, हर लाइन में एक', kind: 'lines', rows: 3, help: 'Three short lines look best.'},
-  {key: 'weeks', label: 'Weekly plan, one week per line: topic | what they do', hi: 'हर हफ़्ते की एक लाइन: विषय | क्या करेंगे', kind: 'lines', parts: true, rows: 6,
+  {key: 'name', label: 'Course name', full: true},
+  {key: 'fee', label: 'Full fee in ₹', kind: 'number', max: 999999},
+  {key: 'stage', label: 'Stage', kind: 'select', options: () => site.stages.map(stage => [stage.id, stage.name])},
+  {key: 'length', label: 'Duration', kind: 'number', max: 60},
+  {key: 'unit', label: 'Days, weeks or months', kind: 'select', options: () => [['days', 'Days'], ['weeks', 'Weeks'], ['months', 'Months']]},
+  {key: 'goal', label: 'In one line, what will students be able to do?', kind: 'area', rows: 2},
+  {key: 'points', label: 'What they practise, one per line', kind: 'lines', rows: 3, help: 'Three short lines look best.'},
+  {key: 'weeks', label: 'Weekly plan, one week per line: topic | what they do', kind: 'lines', parts: true, rows: 6,
     help: 'Topics are public. The part after | shows in the full syllabus, after the student reports a payment.'},
-  {key: 'tools', label: 'Tools used', hi: 'क्या इस्तेमाल होगा'}, {key: 'project', label: 'Final project', hi: 'आखिरी प्रोजेक्ट'},
-  {key: 'audience', label: 'Class or level', hi: 'क्लास या लेवल', example: 'Classes 9 and 10, beginner'}, {key: 'batch', label: 'Next batch', hi: 'अगला बैच', example: 'Starts 5 April, 5 to 6 PM'},
-  {key: 'visible', label: 'Show on the website', hi: 'वेबसाइट पर दिखाएँ', kind: 'check'}, {key: 'featured', label: 'Show its project on the home page', hi: 'प्रोजेक्ट होम पेज पर दिखाएँ', kind: 'check'}
+  {key: 'tools', label: 'Tools used'}, {key: 'project', label: 'Final project'},
+  {key: 'audience', label: 'Class or level', example: 'Classes 9 and 10, beginner'}, {key: 'batch', label: 'Next batch', example: 'Starts 5 April, 5 to 6 PM'},
+  {key: 'visible', label: 'Show on the website', kind: 'check'}, {key: 'featured', label: 'Show its project on the home page', kind: 'check'}
 ];
-const person = photo => () => [{key: 'name', label: 'Name', hi: 'नाम'}, {key: 'about', label: 'About', hi: 'परिचय', kind: 'area', rows: 2}, ...(photo ? [{key: 'photo', label: 'Photo', hi: 'फ़ोटो', kind: 'picture', size: 500}] : [])];
+const person = photo => () => [{key: 'name', label: 'Name'}, {key: 'about', label: 'About', kind: 'area', rows: 2}, ...(photo ? [{key: 'photo', label: 'Photo', kind: 'picture', size: 500}] : [])];
 
 // ---------- The sections ----------
 
-const heading = (title, text, hi) => [make('h1', {text: title}), make('p', {text}), hi && make('p', {text: hi, lang: 'hi'})];
+const heading = (title, text) => [make('h1', {text: title}), make('p', {text})];
 const block = (title, ...content) => make('section', {className: 'block'}, make('h2', {text: title}), ...content);
 
 async function copyText(text, button) {
@@ -251,13 +251,13 @@ function googleSection() {
     state.version = result.version;
     show(result.status);
   })}});
-  const box = (id, label, hi, control, help) => make('div', {className: 'field full'}, make('label', {htmlFor: id, text: label}), make('span', {text: hi, lang: 'hi'}), control, help);
+  const box = (id, label, control, help) => make('div', {className: 'field full'}, make('label', {htmlFor: id, text: label}), control, help);
   const easy = block('Your Sheet and email', make('ol', {className: 'steps'},
-    make('li', {}, make('b', {text: 'Make a Sheet and share it'}), make('p', {}, 'Open a new Google Sheet, press Share, add ', accounts[0], ' as Editor.'), make('p', {text: 'नई Google Sheet खोलें, Share दबाएँ और ऊपर वाला ईमेल Editor बनाकर जोड़ें।', lang: 'hi'}),
+    make('li', {}, make('b', {text: 'Make a Sheet and share it'}), make('p', {}, 'Open a new Google Sheet, press Share, add ', accounts[0], ' as Editor.'),
       make('div', {className: 'actions'}, make('a', {href: 'https://sheets.new', target: '_blank', text: 'Open a new Sheet'}), make('button', {type: 'button', text: 'Copy this email', on: {click: event => copyText(accounts[0].textContent, event.currentTarget)}}))),
     make('li', {}, make('b', {text: 'Fill in and connect'}), make('div', {className: 'fields'},
-      box('sheet-link', 'Link of your Google Sheet', 'अपनी Google Sheet का लिंक', sheet), box('sheet-email', 'Your email', 'आपकी मेल ID, नई enquiry और छात्रों के जवाब यहाँ आएँगे', alerts),
-      box('sheet-calendar', 'Your calendar, if you want demos in it', 'डेमो अपने कैलेंडर में चाहिए तो उसकी Calendar ID', calendar, make('small', {}, 'Optional. In Google Calendar settings, share the calendar with ', accounts[1], ' with “Make changes to events”, then copy its Calendar ID.'))),
+      box('sheet-link', 'Link of your Google Sheet', sheet), box('sheet-email', 'Your email', alerts),
+      box('sheet-calendar', 'Your calendar, if you want demos in it', calendar, make('small', {}, 'Optional. In Google Calendar settings, share the calendar with ', accounts[1], ' with “Make changes to events”, then copy its Calendar ID.'))),
       make('div', {className: 'actions'}, start), said)));
   const link = make('input', {id: 'google-link', type: 'url', value: state.link, placeholder: 'https://script.google.com/macros/s/.../exec'});
   const token = make('input', {id: 'google-token', type: 'password', autocomplete: 'off'});
@@ -270,17 +270,17 @@ function googleSection() {
     token.value = '';
     show(result.status);
   })}});
-  const step = (title, text, hi, ...more) => make('li', {}, make('b', {text: title}), make('p', {text}), make('p', {text: hi, lang: 'hi'}), ...more);
-  return [...heading('Google account', 'Enquiries are saved in a Google Sheet. Confirmations, reminders and demo bookings then happen by themselves.', 'Enquiry आपकी Google Sheet में सेव होगी। ईमेल, रिमाइंडर और डेमो बुकिंग अपने आप होगी।'),
+  const step = (title, text, ...more) => make('li', {}, make('b', {text: title}), make('p', {text}), ...more);
+  return [...heading('Google account', 'Enquiries are saved in a Google Sheet. Confirmations, reminders and demo bookings then happen by themselves.'),
     facts, state.google && easy,
     make(state.google ? 'details' : 'section', {className: 'block'}, make(state.google ? 'summary' : 'h2', {text: state.google ? 'Run everything from your own Google account instead' : 'Connect your Google account'}), make('p', {text: 'Google lets only the account owner give this permission, so these steps are done once, signed in to the institute’s own account.'}),
       make('ol', {className: 'steps'},
-        step('Make a Sheet', 'Open a new Google Sheet in the institute’s account. Choose Extensions, then Apps Script.', 'इंस्टीट्यूट के अकाउंट में नई Google Sheet खोलें, फिर Extensions > Apps Script।', make('a', {href: 'https://sheets.new', target: '_blank', text: 'Open a new Sheet'})),
-        step('Paste the script', 'Remove everything in Code.gs and paste this script. In Project Settings tick “Show appsscript.json”, then paste the settings into that file. Save both.', 'Code.gs में script पेस्ट करें, appsscript.json में settings पेस्ट करें, दोनों सेव करें।',
+        step('Make a Sheet', 'Open a new Google Sheet in the institute’s account. Choose Extensions, then Apps Script.', make('a', {href: 'https://sheets.new', target: '_blank', text: 'Open a new Sheet'})),
+        step('Paste the script', 'Remove everything in Code.gs and paste this script. In Project Settings tick “Show appsscript.json”, then paste the settings into that file. Save both.',
           make('div', {className: 'actions'}, make('button', {type: 'button', text: 'Copy the script', on: {click: getScript('script')}}), make('button', {type: 'button', text: 'Copy the settings', on: {click: getScript('manifest')}}))),
-        step('Allow it', 'Choose setUpInstitute at the top, press Run and allow every permission. Google warns that it is not verified, because it is your own script: choose Advanced, then continue.', 'setUpInstitute चुनकर Run दबाएँ और सारी अनुमति दें।'),
-        step('Deploy', 'Choose Deploy, New deployment, Web app. Execute as: Me. Who has access: Anyone. Copy the link that ends in /exec.', 'Deploy > New deployment > Web app। Execute as: Me, Who has access: Anyone। /exec वाला लिंक कॉपी करें।'),
-        step('Paste the link here', 'The website tests it before it is used.', 'लिंक यहाँ डालें, वेबसाइट पहले उसे जाँचेगी।', make('label', {htmlFor: 'google-link', text: 'Web app link'}), link,
+        step('Allow it', 'Choose setUpInstitute at the top, press Run and allow every permission. Google warns that it is not verified, because it is your own script: choose Advanced, then continue.'),
+        step('Deploy', 'Choose Deploy, New deployment, Web app. Execute as: Me. Who has access: Anyone. Copy the link that ends in /exec.'),
+        step('Paste the link here', 'The website tests it before it is used.', make('label', {htmlFor: 'google-link', text: 'Web app link'}), link,
           make('details', {}, make('summary', {text: 'I already have a script running'}), make('label', {htmlFor: 'google-token', text: 'Its WEBHOOK_TOKEN, from Project Settings, Script Properties'}), token),
           make('div', {className: 'actions'}, connect))))];
 }
@@ -342,13 +342,13 @@ function enquiriesSection() {
     if (!count) said.textContent = search.value ? 'Nothing matches your search.' : 'No enquiries yet. They appear here as soon as a student fills in the form.';
   };
   load(true);
-  return [...heading('Enquiries', 'Set a demo to Confirmed with its time, and the student gets the email, calendar invitation and Meet link.', 'Demo को Confirmed करें और समय चुनें, बाकी ईमेल और कैलेंडर अपने आप होगा।'),
+  return [...heading('Enquiries', 'Set a demo to Confirmed with its time, and the student gets the email, calendar invitation and Meet link.'),
     make('div', {className: 'tools'}, search, make('button', {type: 'button', text: 'Search', on: {click: () => load(true)}})), said, rows, more];
 }
 
 const SECTIONS = {
-  enquiries: ['Enquiries', 'छात्र और डेमो', enquiriesSection],
-  start: ['Start here', 'यहाँ से शुरू करें', () => {
+  enquiries: ['Enquiries', enquiriesSection],
+  start: ['Start here', () => {
     const info = site.institute;
     const jobs = [
       ['Institute name, phone and address', info.name && info.phone && !info.phone.includes('00000 00000') && info.address && info.city, 'institute'],
@@ -359,7 +359,7 @@ const SECTIONS = {
       ['Google account: Sheet, Gmail, Calendar and Drive', state.google, 'google'],
       ['Your own admin password', state.handed, 'account']
     ];
-    return [...heading('Get your website ready', 'Fill in each part, press Preview, then Save and publish. Nothing changes on the website until you save.', 'हर हिस्सा भरें, Preview देखें, फिर Save and publish दबाएँ। सेव करने तक वेबसाइट पर कुछ नहीं बदलता।'),
+    return [...heading('Get your website ready', 'Fill in each part, press Preview, then Save and publish. Nothing changes on the website until you save.'),
       make('ul', {className: 'todo'}, ...jobs.map(([text, done, where]) => make('li', {className: done ? 'yes' : 'no'}, make('b', {text: done ? 'Done' : 'To do'}), make('span', {text}),
         where && !done && make('button', {type: 'button', text: 'Fill in', on: {click: () => open(where)}})))),
       block('Set up a different institute', make('p', {text: 'This clears the name, contact details, logo, photos, people, UPI ID and emails from the form. You can keep the sample courses and change their fees, or start with none. Nothing is published until you save.'}),
@@ -367,74 +367,74 @@ const SECTIONS = {
           make('button', {type: 'button', text: 'New institute, keep sample courses', on: {click: () => fresh(true)}}),
           make('button', {type: 'button', text: 'New institute, no courses', on: {click: () => fresh(false)}})))];
   }],
-  institute: ['Institute', 'नाम, फ़ोन, पता', () => [...heading('Institute', 'These appear across the website, in Google results and in emails.'), fields(site.institute, [
-    {key: 'name', label: 'Institute name', hi: 'इंस्टीट्यूट का नाम'}, {key: 'city', label: 'City', hi: 'शहर'},
-    {key: 'headline', label: 'Big headline', hi: 'होम पेज की बड़ी लाइन', full: true, example: 'Speak English with confidence'},
-    {key: 'about', label: 'Short description', hi: 'छोटा परिचय, Google में भी दिखता है', kind: 'area'},
-    {key: 'phone', label: 'Phone number', hi: 'फ़ोन नंबर', type: 'tel'}, {key: 'whatsapp', label: 'WhatsApp number', hi: 'WhatsApp नंबर', type: 'tel', help: 'Leave empty to hide the chat button.'},
-    {key: 'address', label: 'Address', hi: 'पूरा पता', kind: 'area', rows: 2}, {key: 'hours', label: 'Opening hours', hi: 'खुलने का समय', example: 'Monday to Saturday, 9 AM to 7 PM'},
-    {key: 'modes', label: 'Where are classes held?', hi: 'क्लास कहाँ होती है', kind: 'select', options: () => [['both', 'Online and in the classroom'], ['online', 'Online only'], ['classroom', 'In the classroom only']]},
-    {key: 'instagram', label: 'Instagram link', hi: 'Instagram लिंक', type: 'url'}, {key: 'facebook', label: 'Facebook link', hi: 'Facebook लिंक', type: 'url'}, {key: 'youtube', label: 'YouTube link', hi: 'YouTube लिंक', type: 'url'},
-    {key: 'search_title', label: 'Title in Google results', hi: 'Google में दिखने वाला शीर्षक', help: 'Leave empty to use “Courses in your city”.'},
-    {key: 'refund', label: 'Cancellation and refund terms', hi: 'कैंसिल और रिफंड के नियम', kind: 'area'}, {key: 'brochure', label: 'Brochure (PDF)', hi: 'ब्रोशर', kind: 'pdf', full: true}])]],
-  look: ['Logo and colours', 'लोगो और रंग', () => [...heading('Logo and colours', 'Buttons, links and the mountain picture follow the main colour.'), fields(site.look, [
-    {key: 'brand', label: 'Main colour', hi: 'मुख्य रंग', kind: 'colour', help: 'Use a dark colour, because white text goes on it.'},
-    {key: 'accent', label: 'Second colour', hi: 'दूसरा रंग', kind: 'colour', help: 'Use a bright colour, because dark text goes on it.'},
-    {key: 'themes', label: 'Themes', hi: 'थीम', kind: 'select', options: () => [['both', 'Light and dark, visitors choose'], ['light', 'Light only']]}]),
-    fields(site.institute, [{key: 'logo', label: 'Logo', hi: 'लोगो', kind: 'picture', size: 400, full: true, help: 'A square picture works best.'}]),
-    fields(site.look, [{key: 'mascot', label: 'Picture on the WhatsApp button', hi: 'WhatsApp बटन की तस्वीर', kind: 'picture', size: 300, full: true, help: 'Remove it to show a plain WhatsApp button.'},
-      {key: 'share', label: 'Picture for shared links', hi: 'लिंक शेयर करने पर दिखने वाली तस्वीर', kind: 'picture', size: 1200, full: true, help: 'Best size: 1200 by 630. Without one, your logo is used.'}]),
+  institute: ['Institute', () => [...heading('Institute', 'These appear across the website, in Google results and in emails.'), fields(site.institute, [
+    {key: 'name', label: 'Institute name'}, {key: 'city', label: 'City'},
+    {key: 'headline', label: 'Big headline', full: true, example: 'Speak English with confidence'},
+    {key: 'about', label: 'Short description', kind: 'area'},
+    {key: 'phone', label: 'Phone number', type: 'tel'}, {key: 'whatsapp', label: 'WhatsApp number', type: 'tel', help: 'Leave empty to hide the chat button.'},
+    {key: 'address', label: 'Address', kind: 'area', rows: 2}, {key: 'hours', label: 'Opening hours', example: 'Monday to Saturday, 9 AM to 7 PM'},
+    {key: 'modes', label: 'Where are classes held?', kind: 'select', options: () => [['both', 'Online and in the classroom'], ['online', 'Online only'], ['classroom', 'In the classroom only']]},
+    {key: 'instagram', label: 'Instagram link', type: 'url'}, {key: 'facebook', label: 'Facebook link', type: 'url'}, {key: 'youtube', label: 'YouTube link', type: 'url'},
+    {key: 'search_title', label: 'Title in Google results', help: 'Leave empty to use “Courses in your city”.'},
+    {key: 'refund', label: 'Cancellation and refund terms', kind: 'area'}, {key: 'brochure', label: 'Brochure (PDF)', kind: 'pdf', full: true}])]],
+  look: ['Logo and colours', () => [...heading('Logo and colours', 'Buttons, links and the mountain picture follow the main colour.'), fields(site.look, [
+    {key: 'brand', label: 'Main colour', kind: 'colour', help: 'Use a dark colour, because white text goes on it.'},
+    {key: 'accent', label: 'Second colour', kind: 'colour', help: 'Use a bright colour, because dark text goes on it.'},
+    {key: 'themes', label: 'Themes', kind: 'select', options: () => [['both', 'Light and dark, visitors choose'], ['light', 'Light only']]}]),
+    fields(site.institute, [{key: 'logo', label: 'Logo', kind: 'picture', size: 400, full: true, help: 'A square picture works best.'}]),
+    fields(site.look, [{key: 'mascot', label: 'Picture on the WhatsApp button', kind: 'picture', size: 300, full: true, help: 'Remove it to show a plain WhatsApp button.'},
+      {key: 'share', label: 'Picture for shared links', kind: 'picture', size: 1200, full: true, help: 'Best size: 1200 by 630. Without one, your logo is used.'}]),
     block('Parts of the home page', fields(site.show, [
-      {key: 'flow', label: 'Moving picture of one booking', hi: 'बुकिंग का चलता डेमो', kind: 'check'}, {key: 'stages', label: 'Stages on the mountain', hi: 'पहाड़ वाले कार्ड', kind: 'check'},
-      {key: 'projects', label: 'What you can build', hi: 'प्रोजेक्ट', kind: 'check'}, {key: 'trainees', label: 'Trainees', hi: 'ट्रेनी', kind: 'check'},
-      {key: 'teachers', label: 'Teachers', hi: 'शिक्षक', kind: 'check'}, {key: 'reviews', label: 'Student reviews', hi: 'छात्रों की राय', kind: 'check'}]))]],
-  courses: ['Courses and fees', 'कोर्स और फीस', () => {
+      {key: 'flow', label: 'Moving picture of one booking', kind: 'check'}, {key: 'stages', label: 'Stages on the mountain', kind: 'check'},
+      {key: 'projects', label: 'What you can build', kind: 'check'}, {key: 'trainees', label: 'Trainees', kind: 'check'},
+      {key: 'teachers', label: 'Teachers', kind: 'check'}, {key: 'reviews', label: 'Student reviews', kind: 'check'}]))]],
+  courses: ['Courses and fees', () => {
     let words = '';
     const courses = list('courses', {noun: 'course', title: course => course.name, specs: courseFields,
       note: course => (course.visible ? '' : 'Hidden, ') + stageName(course.stage) + ', ' + rupees(course.fee),
       filter: course => !words || (course.name + ' ' + stageName(course.stage)).toLowerCase().includes(words),
       blank: () => ({id: '', name: '', stage: site.stages[0]?.id || '', audience: '', length: 4, unit: 'weeks', fee: 0, goal: '', points: [], weeks: [], tools: '', project: '', batch: '', visible: true, featured: false})});
     const search = make('input', {type: 'search', placeholder: 'Search your courses', 'aria-label': 'Search your courses', on: {input: () => { words = search.value.trim().toLowerCase(); courses.draw(); }}});
-    return [...heading('Courses and fees', 'Open a course to change it. The payment page uses the same fee.', 'कोर्स दबाकर खोलें और बदलें। पेमेंट पेज पर यही फीस दिखेगी।'), make('div', {className: 'tools'}, search, courses.add), courses.rows];
+    return [...heading('Courses and fees', 'Open a course to change it. The payment page uses the same fee.'), make('div', {className: 'tools'}, search, courses.add), courses.rows];
   }],
-  stages: ['Stages', 'किसके लिए', () => {
+  stages: ['Stages', () => {
     const stages = list('stages', {noun: 'stage', title: stage => stage.name, note: stage => site.courses.filter(course => course.stage === stage.id).length + ' courses',
-      specs: () => [{key: 'name', label: 'Name', hi: 'नाम', example: 'School'}, {key: 'about', label: 'Short line', hi: 'छोटी लाइन', example: 'Classes 6 to 12'},
-        {key: 'learner', label: 'Student type saved with an enquiry', hi: 'Sheet में क्या लिखा जाए'}, {key: 'tab', label: 'Show as a tab and on the mountain', hi: 'टैब और पहाड़ पर दिखाएँ', kind: 'check'}],
+      specs: () => [{key: 'name', label: 'Name', example: 'School'}, {key: 'about', label: 'Short line', example: 'Classes 6 to 12'},
+        {key: 'learner', label: 'Student type saved with an enquiry'}, {key: 'tab', label: 'Show as a tab and on the mountain', kind: 'check'}],
       blank: () => ({id: 'stage-' + Date.now().toString(36), name: '', about: '', learner: '', tab: true})});
     return [...heading('Stages', 'Stages group your courses, such as School, College or Working Professional. Two to five look best.'), make('div', {className: 'tools'}, stages.add), stages.rows];
   }],
-  people: ['People and reviews', 'शिक्षक, छात्र, राय', () => {
+  people: ['People and reviews', () => {
     const people = [['teachers', 'Teachers', 'teacher', true], ['trainees', 'Trainees', 'trainee', true]].map(([name, title, noun, photo]) => {
       const box = list(name, {noun, title: item => item.name, specs: person(photo), blank: () => ({name: '', about: '', photo: ''})});
       return block(title, box.add, box.rows);
     });
     const reviews = list('reviews', {noun: 'review', title: item => item.name, blank: () => ({name: '', text: ''}),
-      specs: () => [{key: 'name', label: 'Name and batch', hi: 'नाम और बैच'}, {key: 'text', label: 'What they said', hi: 'क्या कहा', kind: 'area'}]});
-    return [...heading('People and reviews', 'Add only real people who agreed to appear here, and only words they really said.', 'सिर्फ़ असली लोग और उनकी असली राय डालें, उनकी अनुमति से।'), ...people, block('Student reviews', reviews.add, reviews.rows)];
+      specs: () => [{key: 'name', label: 'Name and batch'}, {key: 'text', label: 'What they said', kind: 'area'}]});
+    return [...heading('People and reviews', 'Add only real people who agreed to appear here, and only words they really said.'), ...people, block('Student reviews', reviews.add, reviews.rows)];
   }],
-  questions: ['Common questions', 'सवाल-जवाब', () => {
+  questions: ['Common questions', () => {
     const faqs = list('faqs', {noun: 'question', title: item => item.question, blank: () => ({question: '', answer: ''}),
-      specs: () => [{key: 'question', label: 'Question', hi: 'सवाल', full: true}, {key: 'answer', label: 'Answer', hi: 'जवाब', kind: 'area'}]});
+      specs: () => [{key: 'question', label: 'Question', full: true}, {key: 'answer', label: 'Answer', kind: 'area'}]});
     return [...heading('Common questions', 'These appear near the end of the home page.'), make('div', {className: 'tools'}, faqs.add), faqs.rows];
   }],
-  texts: ['Page wording', 'पेज की लाइनें', () => [...heading('Page wording', 'Change a line only if you want different words. An empty box keeps the grey words.', 'खाली छोड़ेंगे तो हल्के रंग वाली लाइन ही दिखेगी।'),
+  texts: ['Page wording', () => [...heading('Page wording', 'Change a line only if you want different words. An empty box keeps the grey words.'),
     fields(site.texts, Object.entries(state.texts).map(([key, {label, usual}]) => ({key, label, example: usual, full: true})))]],
-  payment: ['Payments', 'UPI', () => [...heading('Payments', 'The website makes a UPI QR code with the fee of the chosen course. Money goes straight to this UPI ID, so check it twice.', 'फीस सीधे इसी UPI ID पर जाएगी, इसलिए दो बार जाँच लें।'), fields(site.payment, [
-    {key: 'upi', label: 'UPI ID', hi: 'UPI ID', full: true, example: 'name@bank', help: 'Write demo for a page that takes no money. Leave empty to hide payments. The website cannot see whether money arrived, so check your UPI app.'}])]],
-  google: ['Google account', 'Sheet, Gmail, Calendar, Drive', googleSection],
-  email: ['Emails and demos', 'ईमेल और डेमो', () => [...heading('Emails and demos', 'Used by your Google Sheet when it sends alerts, confirmations and reminders.'), fields(site.email, [
-    {key: 'admin_email', label: 'Send new enquiry alerts to', hi: 'नई enquiry का अलर्ट किस ईमेल पर', type: 'email'}, {key: 'demo_minutes', label: 'Length of a demo class, in minutes', hi: 'डेमो क्लास कितने मिनट', kind: 'number', min: 15, max: 240},
-    {key: 'counsellors', label: 'Counsellors, one per line: name and email', hi: 'काउंसलर, हर लाइन में नाम और ईमेल', kind: 'area'},
-    {key: 'calendar_id', label: 'Calendar for demo classes', hi: 'डेमो किस कैलेंडर में', example: 'name@group.calendar.google.com', help: 'Leave empty for the main calendar. To use another one, copy its Calendar ID from Google Calendar settings.'},
-    {key: 'email_note', label: 'A line added to every student email', hi: 'हर ईमेल में जुड़ने वाली लाइन', kind: 'area', rows: 2, help: 'For example your Instagram, or a Google Drive link to study notes.'},
-    {key: 'admission_form', label: 'Link to your admission form', hi: 'एडमिशन फ़ॉर्म का लिंक', full: true, example: 'https://forms.gle/...'}]),
+  payment: ['Payments', () => [...heading('Payments', 'The website makes a UPI QR code with the fee of the chosen course. Money goes straight to this UPI ID, so check it twice.'), fields(site.payment, [
+    {key: 'upi', label: 'UPI ID', full: true, example: 'name@bank', help: 'Write demo for a page that takes no money. Leave empty to hide payments. The website cannot see whether money arrived, so check your UPI app.'}])]],
+  google: ['Google account', googleSection],
+  email: ['Emails and demos', () => [...heading('Emails and demos', 'Used by your Google Sheet when it sends alerts, confirmations and reminders.'), fields(site.email, [
+    {key: 'admin_email', label: 'Send new enquiry alerts to', type: 'email'}, {key: 'demo_minutes', label: 'Length of a demo class, in minutes', kind: 'number', min: 15, max: 240},
+    {key: 'counsellors', label: 'Counsellors, one per line: name and email', kind: 'area'},
+    {key: 'calendar_id', label: 'Calendar for demo classes', example: 'name@group.calendar.google.com', help: 'Leave empty for the main calendar. To use another one, copy its Calendar ID from Google Calendar settings.'},
+    {key: 'email_note', label: 'A line added to every student email', kind: 'area', rows: 2, help: 'For example your Instagram, or a Google Drive link to study notes.'},
+    {key: 'admission_form', label: 'Link to your admission form', full: true, example: 'https://forms.gle/...'}]),
     !state.google && make('button', {type: 'button', text: 'Connect a Google account first', on: {click: () => open('google')}})]],
-  account: ['Password and backup', 'पासवर्ड और बैकअप', () => {
+  account: ['Password and backup', () => {
     const now = make('input', {type: 'password', autocomplete: 'current-password', id: 'old'});
     const next = make('input', {type: 'password', autocomplete: 'new-password', id: 'new'});
     const said = make('p', {role: 'status'});
-    return [...heading('Password and backup', 'If you bought this website, set your own password first. Then the seller cannot sign in with the old one.', 'वेबसाइट खरीदी है, तो सबसे पहले अपना पासवर्ड बदलें।'),
+    return [...heading('Password and backup', 'If you bought this website, set your own password first. Then the seller cannot sign in with the old one.'),
       block('Change the password', make('div', {className: 'fields'}, make('div', {className: 'field'}, make('label', {htmlFor: 'old', text: 'Current password'}), now),
         make('div', {className: 'field'}, make('label', {htmlFor: 'new', text: 'New password, at least 10 characters'}), next)),
         make('div', {className: 'actions'}, make('button', {type: 'button', text: 'Change password', on: {click: async () => {
@@ -482,12 +482,12 @@ function open(name) {
   document.querySelectorAll('#sections button').forEach(button => {
     if (button.dataset.name === name) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
-  editor.replaceChildren(...SECTIONS[name][2]().filter(Boolean));
+  editor.replaceChildren(...SECTIONS[name][1]().filter(Boolean));
   scrollTo(0, 0);
   editor.focus({preventScroll: true});
 }
-document.querySelector('#sections').append(...Object.entries(SECTIONS).map(([name, [title, hi]]) =>
-  make('button', {type: 'button', 'data-name': name, on: {click: () => open(name)}}, make('span', {}, title, make('small', {text: hi, lang: 'hi'})))));
+document.querySelector('#sections').append(...Object.entries(SECTIONS).map(([name, [title]]) =>
+  make('button', {type: 'button', 'data-name': name, on: {click: () => open(name)}}, make('span', {text: title}))));
 
 function showProblems(problems) {
   const box = document.querySelector('#problems');
