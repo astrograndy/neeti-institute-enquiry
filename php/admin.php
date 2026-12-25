@@ -210,7 +210,7 @@ function admin(string $path): never
         send(503, 'text/html; charset=utf-8', finish(fill(template('admin-off'), []), site()));
     }
     session_name('admin');
-    session_set_cookie_params(['path' => '/admin', 'httponly' => true, 'samesite' => 'Strict',
+    session_set_cookie_params(['path' => admin_base(), 'httponly' => true, 'samesite' => 'Strict',
         'secure' => ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https']);
     session_start(['use_strict_mode' => true, 'gc_maxlifetime' => 14400]);
     $signed = hash_equals($_SESSION['mark'] ?? '', password_mark()) && ($_SESSION['seen'] ?? 0) > time() - 14400;
@@ -234,12 +234,12 @@ function admin(string $path): never
     if (!$signed) {
         $post ? refuse('You were signed out. Sign in again.', 401) : null;
         $path === '/admin' ? send(200, 'text/html; charset=utf-8', finish(fill(template('admin-login'),
-            ['key' => $_SESSION['key'], 'name' => e(site()['institute']['name']), 'logo' => logo(site())]), site())) : not_found();
+            ['key' => $_SESSION['key'], 'base' => admin_base(), 'name' => e(site()['institute']['name']), 'logo' => logo(site())]), site())) : not_found();
     }
     $_SESSION['seen'] = time();
     if (!$post) {
         if ($path === '/admin') {
-            send(200, 'text/html; charset=utf-8', finish(fill(template('admin'), ['key' => $_SESSION['key'], 'name' => e(site()['institute']['name']), 'logo' => logo(site()),
+            send(200, 'text/html; charset=utf-8', finish(fill(template('admin'), ['key' => $_SESSION['key'], 'base' => admin_base(), 'name' => e(site()['institute']['name']), 'logo' => logo(site()),
                 'state' => json_encode(['site' => site(), 'version' => version(), 'sample' => read_data(DATA . '/default.php'), 'user' => $config['admin_user'],
                     'google' => $config['webhook_url'] !== '' && $config['webhook_token'] !== '', 'handed' => is_file(AUTH), 'link' => $config['webhook_url'],
                     'texts' => array_map(fn($text) => ['label' => $text[0], 'usual' => $text[1]], TEXTS),

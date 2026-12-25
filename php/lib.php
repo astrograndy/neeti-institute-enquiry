@@ -30,6 +30,15 @@ const TEXTS = [
     'band_line' => ['Line under it', 'The demo is free, online or in the classroom.'],
 ];
 
+/** The address of the admin panel, such as /admin. Each website can choose its own. */
+function admin_base(): string
+{
+    global $config;
+    $name = strtolower($config['admin_path'] ?? '');
+    $taken = ['courses', 'payment', 'payments', 'enquiries', 'syllabus', 'uploads', 'templates', 'data', 'check', 'healthz'];
+    return '/' . (preg_match('/^[a-z0-9-]{3,40}$/D', $name) && !in_array($name, $taken, true) ? $name : 'admin');
+}
+
 function e(string $text): string
 {
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE);
