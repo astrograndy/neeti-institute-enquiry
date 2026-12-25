@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from institute import BUILTIN, GUIDANCE, Institute, fill_page
+from institute import BUILTIN, COURSE_PLANS, GUIDANCE, Institute, fill_page
 from apex_admin import ADMIN_PAGE, MAX_REQUEST, UPI, Admin, SheetError, qr_image
 
 FORM = Path(__file__).with_name("enquiry_form.html")
@@ -296,9 +296,15 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             message = urlencode({"text": f"Hi {profile['name']}, I have paid my course fee. Here is the receipt."})
             proof = (f'Send the receipt <a href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
                      'target="_blank" rel="noopener noreferrer">on WhatsApp</a>, so we can confirm your seat.')
+        fees = ({course["name"]: course.get("fee", "") for course in profile["course_details"]}
+                if self.server.institute.from_sheet else {name: fee for name, (_, fee) in COURSE_PLANS.items()})
+        # Only a single plain amount can go into the QR code, not "from ₹500 a month".
+        fees = {name: re.sub(r"[₹,\s]", "", fee) for name, fee in fees.items()}
         upi, demo = escape(settings["upi"]), settings["upi"] == DEMO_UPI
         values = {
             "name": escape(profile["name"]), "upi": upi, "proof": proof,
+            "course_options": "".join(f'<option data-fee="{fee}">{escape(name)}</option>' for name, fee in fees.items()
+                                      if re.fullmatch(r"[0-9]{1,6}", fee)),
             "logo": f'<img src="{escape(profile["logo"])}" alt="">' if profile["logo"] else "",
             "demo": '<p class="demo">Demo only. This QR code does not take real payments.</p>' if demo else "",
             "qr": '<img src="/payment/qr" alt="Payment QR code">' if settings["qr"] else "",

@@ -11,6 +11,38 @@ GUIDANCE = "Help me choose a course"
 REFRESH_SECONDS = 600
 RETRY_SECONDS = 15
 APEX_SITE = "https://apex-skill-academy.onrender.com"
+# The length and full fee of each Apex course, for the course cards and the payment page.
+COURSE_PLANS = {
+    "Computer Applications & Digital Basics": ("3 months", "₹2,499"),
+    "Creative Coding with Scratch": ("2 months", "₹1,999"),
+    "AI for School Projects": ("4 weeks", "₹999"),
+    "Digital Safety for Students": ("2 weeks", "₹499"),
+    "AI for Study & School Projects": ("4 weeks", "₹1,199"),
+    "Python for Beginners": ("2 months", "₹2,999"),
+    "Prompt Engineering Fundamentals": ("4 weeks", "₹1,499"),
+    "Excel & Google Sheets Essentials": ("6 weeks", "₹1,999"),
+    "Website Building with AI & No-Code": ("6 weeks", "₹2,499"),
+    "AI Automation & Workflow Builder": ("4 weeks", "₹2,999"),
+    "Prompt Engineering & AI Productivity": ("4 weeks", "₹2,499"),
+    "Data Analytics with Excel, SQL & Power BI": ("3 months", "₹7,999"),
+    "Python for Automation": ("2 months", "₹4,999"),
+    "AI for Career Launch": ("4 weeks", "₹1,999"),
+    "AI Tools for Office Productivity": ("4 weeks", "₹2,999"),
+    "Excel, Power Query & Reporting Automation": ("6 weeks", "₹3,999"),
+    "AI Automation for Office Teams": ("6 weeks", "₹5,999"),
+    "AI Chatbots & Knowledge Assistants": ("6 weeks", "₹5,999"),
+    "AI Content Creation & Digital Marketing": ("2 months", "₹5,999"),
+    "No-Code Automation for Small Business": ("4 weeks", "₹4,999"),
+    "AI for Marketing & Content": ("4 weeks", "₹3,999"),
+    "Website & Lead Capture Setup": ("4 weeks", "₹4,999"),
+    "Customer Support Chatbots": ("4 weeks", "₹4,999"),
+    "Business Dashboards with Google Sheets": ("4 weeks", "₹3,999"),
+    "Spoken English": ("3 months", "₹2,999"),
+    "Personality Development": ("2 months", "₹1,999"),
+    "Interview Preparation": ("4 weeks", "₹1,499"),
+    "Computer Basics": ("2 months", "₹1,999"),
+    "IELTS / Communication Skills": ("2 months", "₹5,999"),
+}
 BUILTIN = {
     "name": "Apex Skill Academy",
     "headline": "Build practical AI and digital skills",
@@ -31,6 +63,8 @@ BUILTIN = {
     "address": "Yashwant Nagar, Hazaribagh, Jharkhand 825301 (near Markham College of Commerce)",
     "logo": "/apex-logo.png",
 }
+for _course in BUILTIN["course_details"]:
+    _course["duration"], _course["fee"] = COURSE_PLANS[_course["name"]]
 
 
 class ProfileError(Exception):
@@ -177,6 +211,8 @@ def fill_page(page, profile, showcase):
         "logo": f'<img src="{logo}" alt="" width="60" height="60">' if logo else "",
         "courses": "".join(f"<option>{escape(course)}</option>" for course in courses),
         "hide_settings": "" if showcase else " hidden",
+        # "<" is escaped so that no text can close the script element.
+        "plans": json.dumps(COURSE_PLANS, ensure_ascii=False).replace("<", "\\u003c"),
     }
     if not showcase:
         page = re.sub(r"<!--SHOWCASE-->.*?<!--/SHOWCASE-->", "", page, flags=re.S)

@@ -76,6 +76,14 @@ class ServerTest(ServerCase):
         self.assertEqual(self.submit(), 200)
         self.assertEqual(self.sheet.saved[0]["mobile"], "9876543210")
 
+    def test_every_course_has_a_plan_and_a_payable_fee(self):
+        self.assertEqual({*institute.COURSE_PLANS, institute.GUIDANCE}, app.COURSES)
+        for name, (duration, fee) in institute.COURSE_PLANS.items():
+            self.assertRegex(fee, r"^₹[0-9,]+$", name)
+            self.assertTrue(duration)
+        with patch.dict(os.environ, {"UPI_ID": "apex@upi"}):
+            self.assertEqual(self.request("GET", "/payment")[1].count(b"data-fee="), 29)
+
     def test_payment_page_follows_the_upi_setting(self):
         for upi, status in (("", 404), ("not a upi id", 404), ("<b>@x", 404), ("demo", 200), ("apex@upi", 200)):
             with patch.dict(os.environ, {"UPI_ID": upi}):
