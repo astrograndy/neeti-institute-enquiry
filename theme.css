@@ -62,3 +62,5 @@
 :root[data-theme="light"] .theme, :root[data-theme="light"] .theme:hover:not(:disabled) { color: #0d2137; background: none; border-color: transparent; }
 @media print { .theme { display: none !important; } }
 :root[data-theme="light"] .brand { color: #0d2137; }
+:root[data-theme="light"] .course-card h3 a, :root[data-theme="light"] .crumbs span { color: #0d2137; }
+:root[data-theme="light"] article { border-color: #dbe5ef; }

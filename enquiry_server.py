@@ -16,6 +16,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from institute import BUILTIN, COURSE_PLANS, GUIDANCE, Institute, fill_page
+import seo
 import syllabus
 from apex_admin import ADMIN_PAGE, MAX_REQUEST, UPI, Admin, SheetError, qr_image
 
@@ -27,6 +28,11 @@ STATIC = {
     "/theme.js": ("text/javascript; charset=utf-8", FORM.with_name("theme.js")),
     "/support.webp": ("image/webp", FORM.with_name("support.webp")),
     "/support-still.webp": ("image/webp", FORM.with_name("support-still.webp")),
+    "/trainee-1.webp": ("image/webp", FORM.with_name("trainee-1.webp")),
+    "/trainee-2.webp": ("image/webp", FORM.with_name("trainee-2.webp")),
+    "/share.png": ("image/png", FORM.with_name("share.png")),
+    "/favicon.png": ("image/png", FORM.with_name("favicon.png")),
+    "/favicon.ico": ("image/png", FORM.with_name("favicon.png")),
     "/theme.css": ("text/css; charset=utf-8", FORM.with_name("theme.css")),
 }
 BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
@@ -57,6 +63,8 @@ FORMULA_START = ("=", "+", "-", "@")
 FIELD_LIMITS = {"student_name": 150, "mobile": 40, "course": 200, "question": 1200}
 REQUEST_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}")
 WEBHOOK_URL = re.compile(r"https://script\.google\.com/macros/s/[\w-]+/exec")
+# How long browsers keep a file, in seconds. Styles and scripts are short, so a new release shows up quickly.
+IMAGE_AGE, SCRIPT_AGE = 86400, 300
 RATE_WINDOW = 60
 CLIENT_LIMIT = 5
 TOTAL_LIMIT = 30
@@ -222,11 +230,11 @@ def save_enquiry(endpoint, token, enquiry, request_id):
 class EnquiryHandler(BaseHTTPRequestHandler):
     timeout = 15
 
-    def send_content(self, status, content_type, body, retry_after=None):
+    def send_content(self, status, content_type, body, retry_after=None, max_age=0):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", f"public, max-age={max_age}" if max_age else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         if retry_after is not None:
@@ -272,7 +280,8 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         if institute.from_sheet and not phone:
             chat = ""
         page = fill_page(FORM.read_text(encoding="utf-8"), profile, showcase=not institute.from_sheet)
-        page = page.replace("<!--WHATSAPP-->", chat)
+        page = page.replace("<!--WHATSAPP-->", chat).replace("<!--HEAD-->", seo.home_head(profile, institute.from_sheet))
+        page = page.replace("<!--COURSE-LINKS-->", seo.course_links())
         if payment_upi() or (self.server.admin.enabled and settings["payments_enabled"]):
             page = page.replace("<!--PAY-LINK-->", '<a href="/payment">Pay fees</a>')
             page = page.replace("<!--PAY-->", '<p class="pay">Already joined? <a href="/payment">Pay your course fee</a></p>')
@@ -296,7 +305,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             else:
                 self.send_content(503, "text/html; charset=utf-8", WAITING_PAGE, retry_after=5)
         elif path == "/apex-logo.png":
-            self.send_content(200, "image/png", LOGO.read_bytes())
+            self.send_content(200, "image/png", LOGO.read_bytes(), max_age=IMAGE_AGE)
         elif path == f"/{BROCHURE.name}":
             self.send_content(200, "application/pdf", BROCHURE.read_bytes())
         elif path == "/syllabus":
@@ -311,7 +320,13 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_content(200, "text/html; charset=utf-8", page.encode())
         elif path in STATIC:
             kind, file = STATIC[path]
-            self.send_content(200, kind, file.read_bytes())
+            self.send_content(200, kind, file.read_bytes(), max_age=IMAGE_AGE if kind.startswith("image/") else SCRIPT_AGE)
+        elif path == "/robots.txt":
+            self.send_content(200, "text/plain; charset=utf-8", seo.robots(self.server.institute.from_sheet).encode())
+        elif path == "/sitemap.xml" and seo.site(self.server.institute.from_sheet):
+            self.send_content(200, "application/xml; charset=utf-8", seo.sitemap(self.server.institute.from_sheet).encode())
+        elif (path == "/courses" or path.startswith("/courses/")) and not self.server.institute.from_sheet:
+            self.send_course(path)
         elif path == "/healthz":
             self.send_json(200, {"ok": True})
         elif path == "/admin":
@@ -337,6 +352,21 @@ class EnquiryHandler(BaseHTTPRequestHandler):
                 self.send_error(404)
         else:
             self.send_error(404)
+
+    def send_course(self, path):
+        name = path.removeprefix("/courses").strip("/")
+        if name and name not in seo.COURSE_SLUGS:
+            self.send_error(404)
+        elif path != (f"/courses/{name}" if name else "/courses"):
+            # One address for each page, so search engines do not see copies.
+            self.send_response(301)
+            self.send_header("Location", f"/courses/{name}" if name else "/courses")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        else:
+            profile = self.server.institute.current()
+            page = seo.render_course(seo.COURSE_SLUGS[name], profile) if name else seo.render_courses(profile)
+            self.send_content(200, "text/html; charset=utf-8", page.encode())
 
     def fees(self, profile):
         """Courses with a single plain amount, which can go into a QR code. "From ₹500 a month" cannot."""

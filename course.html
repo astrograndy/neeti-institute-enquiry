@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{head}}
+<link rel="icon" href="/favicon.png">
+<style>
+:root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f4f7ff; background: #090d17; }
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.55; background: radial-gradient(ellipse at 78% 14rem,#14302d80,transparent 30rem), radial-gradient(ellipse at 18% 20rem,#2427519c,transparent 28rem), #090d17; }
+main { width: min(calc(100% - 2rem), 46rem); margin: 0 auto; padding: 1.25rem 0 3rem; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 650; color: inherit; text-decoration: none; }
+.brand img { width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.7rem); line-height: 1.1; letter-spacing: -.035em; margin: .6rem 0 .7rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; letter-spacing: -.02em; margin: 2.2rem 0 .8rem; }
+h3 { font-size: 1.05rem; margin: 0; }
+p, dd, li { color: #b9c4d4; }
+p { margin: 0 0 .6rem; }
+a { color: #abe6ff; }
+:focus-visible { outline: 2px solid #a9eefe; outline-offset: 3px; }
+.goal { font-size: 1.1rem; max-width: 60ch; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1.1rem; margin: 1.4rem 0; }
+dt { font-weight: 650; }
+dd { margin: 0; }
+ul, ol { margin: 0 0 .8rem; padding-left: 1.2rem; }
+li + li { margin-top: .4rem; }
+ol.plan { list-style: none; counter-reset: week; padding: 0; border-left: 2px solid #6fc7ff55; }
+ol.plan li { counter-increment: week; position: relative; margin: 0; padding: 0 0 .9rem 1.4rem; }
+ol.plan li::before { content: "Week " counter(week); display: block; font-size: .88rem; font-weight: 650; color: #8aebda; }
+ol.plan li::after { content: ""; position: absolute; left: -.42rem; top: .4rem; width: .7rem; height: .7rem; border-radius: 50%; background: #6fc7ff; }
+article { padding: .9rem 0; border-top: 1px solid #ffffff24; }
+article p { margin: .2rem 0 0; }
+.facts { font-weight: 600; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font: inherit; font-weight: 650; color: #f5faff; text-decoration: none; cursor: pointer; border: 1px solid #a4d5ec73; border-radius: 2rem; padding: .5rem 1.4rem; }
+.primary { color: #07202b; border-color: #d9f8ff; background: linear-gradient(160deg,#c9f4ff,#7fd3ee); }
+</style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<main>
+  <div class="top"><a class="brand" href="/"><img src="{{logo}}" alt="">{{name}}</a><button type="button" class="theme" aria-label="Use dark theme"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></button></div>
+  {{body}}
+</main>
+</body>
+</html>

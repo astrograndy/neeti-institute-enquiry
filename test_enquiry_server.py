@@ -14,6 +14,7 @@ from unittest.mock import patch
 import apex_admin
 import enquiry_server as app
 import institute
+import seo
 import syllabus
 
 VALID = {
@@ -124,6 +125,36 @@ class ServerTest(ServerCase):
                     self.assertNotIn(b"{{", page)
         for path in app.STATIC:
             self.assertEqual(self.request("GET", path)[0], 200, path)
+
+    def test_every_course_has_its_own_search_page(self):
+        listed = [course for _, _, courses in seo.GROUPS for course in courses]
+        self.assertEqual(sorted(listed), sorted(institute.COURSE_PLANS))
+        titles, descriptions = set(), set()
+        home = self.request("GET", "/")[1].decode()
+        locations = re.findall(r"<loc>(.*?)</loc>", self.request("GET", "/sitemap.xml")[1].decode())
+        self.assertEqual(len(locations), 31)
+        for location in locations:
+            path = location.removeprefix(institute.APEX_SITE)
+            status, body = self.request("GET", path)
+            page = body.decode()
+            self.assertEqual(status, 200, path)
+            self.assertIn(f'<link rel="canonical" href="{location}">', page)
+            self.assertEqual(page.count("<h1"), 1, path)
+            self.assertNotIn("{{", page)
+            titles.add(re.search(r"<title>(.*?)</title>", page)[1])
+            descriptions.add(re.search(r'name="description" content="(.*?)"', page)[1])
+            for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page):
+                json.loads(data)
+            if path.startswith("/courses/"):
+                self.assertIn(f'href="{path}"', home)
+        self.assertEqual((len(titles), len(descriptions)), (31, 31))
+        self.assertEqual(self.request("GET", "/courses/none")[0], 404)
+        self.assertEqual(self.request("GET", "/courses/")[0], 301)
+
+    def test_public_address_can_change(self):
+        with patch.dict(os.environ, {"SITE_URL": "https://example.com/"}):
+            self.assertIn(b'rel="canonical" href="https://example.com/"', self.request("GET", "/")[1])
+            self.assertIn(b"Sitemap: https://example.com/sitemap.xml", self.request("GET", "/robots.txt")[1])
 
     def test_email_is_required(self):
         self.assertEqual(self.submit(student_email=""), 400)
