@@ -2,7 +2,7 @@
 // Your private settings. Keep this file on your hosting only. Never send it to anyone.
 // Everything else (name, courses, fees, colours, photos) is filled in at /admin
 return [
-    // 1. Sign-in for the admin panel. Use a password of at least 10 characters.
+    // 1. Sign-in for the admin panel. Use a password of at least 8 characters.
     //    It can be changed later inside the panel.
     'admin_user' => 'admin',
     'admin_password' => '',

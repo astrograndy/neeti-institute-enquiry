@@ -436,7 +436,7 @@ const SECTIONS = {
     const said = make('p', {role: 'status'});
     return [...heading('Password and backup', 'If you bought this website, set your own password first. Then the seller cannot sign in with the old one.'),
       block('Change the password', make('div', {className: 'fields'}, make('div', {className: 'field'}, make('label', {htmlFor: 'old', text: 'Current password'}), now),
-        make('div', {className: 'field'}, make('label', {htmlFor: 'new', text: 'New password, at least 10 characters'}), next)),
+        make('div', {className: 'field'}, make('label', {htmlFor: 'new', text: 'New password, at least 8 characters'}), next)),
         make('div', {className: 'actions'}, make('button', {type: 'button', text: 'Change password', on: {click: async () => {
           const result = await send('password', {old: now.value, new: next.value});
           said.textContent = result.ok ? 'Password changed. Other browsers were signed out.' : result.message;
