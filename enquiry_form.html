@@ -173,6 +173,13 @@ footer p { font-size: .95rem; }
 
 /* On narrower windows the long label would cover the page. */
 @media (max-width: 92rem) { .chat-more { display: none; } }
+.chat.helper { flex-direction: column; gap: 0; min-height: 0; padding: 0; border: 0; border-radius: 1rem; background: none; box-shadow: none; }
+.helper img { display: block; width: 5rem; height: 5rem; filter: drop-shadow(0 5px 12px #0006); }
+.helper span { position: relative; margin-top: -.75rem; padding: .2rem .7rem; border-radius: 1rem; font-size: .85rem; line-height: 1.4; color: #fff; background: #11724a; }
+.helper:hover img { transform: translateY(-3px); }
+.helper img { transition: transform .15s; }
+@media (max-width: 40rem) { .helper { right: .75rem !important; bottom: .75rem !important; } .helper img { width: 4rem; height: 4rem; } .helper span { font-size: .8rem; } }
+
 @media (max-width: 58rem) {
   .course-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .hero, .contact { grid-template-columns: 1fr; }
@@ -192,7 +199,7 @@ footer p { font-size: .95rem; }
 }
 /* The same button is just below, in the page itself. */
 @media (max-width: 22rem) { .site-links .button { display: none; } }
-@media (prefers-reduced-motion: reduce) { #menu-button span { transition: none; } html { scroll-behavior: auto; } .spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .helper img { transition: none; } #menu-button span { transition: none; } html { scroll-behavior: auto; } .spinner { animation: none; } }
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>

@@ -25,6 +25,7 @@ PAYMENT_PAGE = FORM.with_name("payment.html")
 STATIC = {
     "/qrcode.js": ("text/javascript; charset=utf-8", FORM.with_name("qrcode.js")),
     "/theme.js": ("text/javascript; charset=utf-8", FORM.with_name("theme.js")),
+    "/support.webp": ("image/webp", FORM.with_name("support.webp")),
     "/theme.css": ("text/css; charset=utf-8", FORM.with_name("theme.css")),
 }
 BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
@@ -263,6 +264,10 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             message = urlencode({"text": f"Hi {profile['name']}, I have an enquiry about your courses."})
             chat = (f'<a class="chat" href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
                     'target="_blank" rel="noopener noreferrer">WhatsApp<span class="chat-more"> Chat Support ↗</span></a>')
+            if not institute.from_sheet:
+                chat = (chat.replace('class="chat"', 'class="chat helper" aria-label="Chat with us on WhatsApp"')
+                        .replace(">WhatsApp<", '><img src="/support.webp" alt="" width="112" height="112"><span>WhatsApp</span><')
+                        .replace('<span class="chat-more"> Chat Support ↗</span>', ""))
         if institute.from_sheet and not phone:
             chat = ""
         page = fill_page(FORM.read_text(encoding="utf-8"), profile, showcase=not institute.from_sheet)
