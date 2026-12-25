@@ -76,6 +76,17 @@ class ServerTest(ServerCase):
         self.assertEqual(self.submit(), 200)
         self.assertEqual(self.sheet.saved[0]["mobile"], "9876543210")
 
+    def test_payment_page_follows_the_upi_setting(self):
+        for upi, status in (("", 404), ("not a upi id", 404), ("<b>@x", 404), ("demo", 200), ("apex@upi", 200)):
+            with patch.dict(os.environ, {"UPI_ID": upi}):
+                code, page = self.request("GET", "/payment")
+                self.assertEqual(code, status, upi)
+                self.assertEqual(b'href="/payment"' in self.request("GET", "/")[1], status == 200)
+                if status == 200:
+                    self.assertEqual(b"does not take real payments" in page, upi == "demo")
+                    self.assertNotIn(b"{{", page)
+        self.assertEqual(self.request("GET", "/qrcode.js")[0], 200)
+
     def test_email_is_required(self):
         self.assertEqual(self.submit(student_email=""), 400)
         self.assertEqual(self.sheet.saved, [])

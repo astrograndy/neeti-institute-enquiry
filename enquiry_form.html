@@ -115,6 +115,7 @@ button:disabled { opacity: .65; cursor: wait; }
 
 .contact { display: grid; grid-template-columns: minmax(0,.75fr) minmax(0,1.25fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
 .contact dl { margin: 1.4rem 0 0; display: grid; gap: 1.1rem; }
+.contact .pay { margin-top: 1.4rem; }
 .contact dt { font-weight: 650; }
 .contact dd { margin: .15rem 0 0; }
 .panel { padding: clamp(1.1rem, 3vw, 1.9rem); border: 1px solid var(--rim); border-radius: 1.4rem; background: var(--glass); box-shadow: inset 0 1px 2px #ffffff25, 0 12px 35px #0005; }
@@ -181,6 +182,7 @@ footer p { font-size: .95rem; }
     <a href="#courses">Courses</a>
     <a href="#contact" data-intent="ask">Ask a question</a>
     <a href="#faq">FAQ</a>
+    <!--PAY-LINK-->
     <a class="button" href="#contact" data-intent="demo">Book free demo</a>
   </div>
 </nav>
@@ -246,6 +248,7 @@ footer p { font-size: .95rem; }
   <div>
     <h2 id="contact-title">Talk to us</h2>
     {{contact}}
+    <!--PAY-->
   </div>
   <div class="panel" id="enquiry-panel">
     <div class="intent" role="group" aria-label="What would you like to do?">

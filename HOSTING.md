@@ -57,6 +57,7 @@ Five wrong passwords block a visitor from `/admin` for 15 minutes. Website setti
 ## Included files
 
 - `enquiry_form.html` and `apex-logo.png` contain the site design and branding. The trainee portraits and workflow artwork are embedded in the HTML.
+- `payment.html` shows the UPI QR code at `/payment` when `UPI_ID` is set. Set `UPI_ID=demo` for a page that takes no money. `qrcode.js` draws the code (MIT licence, Kazuhiko Arase).
 - `enquiry_server.py`, `institute.py`, `apex_admin.py`, and `apex_admin.html` serve the website and owner panel.
 - `Code.gs` saves enquiries and serves the admin panel. `Automation.gs` sends emails and books demos. Both run inside Google Apps Script.
 - `render.yaml` is the starter configuration for a Render deploy. `Dockerfile` and `.dockerignore` are for Docker hosts.

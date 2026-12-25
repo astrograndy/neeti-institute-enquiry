@@ -13,6 +13,8 @@ services:
         sync: false
       - key: NEETI_WEBHOOK_TOKEN
         sync: false
+      - key: UPI_ID
+        sync: false
       - key: INSTITUTE_FROM_SHEET
         sync: false
       - key: APEX_ADMIN_USER
