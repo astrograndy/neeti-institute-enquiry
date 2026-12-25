@@ -30,20 +30,24 @@ li::before { content: "Week " counter(week); display: block; font-size: .88rem; 
 li::after { content: ""; position: absolute; left: -.42rem; top: .4rem; width: .7rem; height: .7rem; border-radius: 50%; background: #6fc7ff; }
 .project { padding: 1.1rem 1.25rem; border: 1px solid #ffffff35; border-radius: 1.2rem; background: linear-gradient(145deg,#293441da,#151b28ed); }
 .project h2 { margin: 0 0 .3rem; }
-button { min-height: 2.75rem; font: inherit; font-weight: 650; color: #07202b; cursor: pointer; border: 1px solid #d9f8ff; border-radius: 2rem; padding: .5rem 1.3rem; background: linear-gradient(160deg,#c9f4ff,#7fd3ee); }
+button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font: inherit; font-weight: 650; color: #07202b; cursor: pointer; border: 1px solid #d9f8ff; border-radius: 2rem; padding: .5rem 1.3rem; background: linear-gradient(160deg,#c9f4ff,#7fd3ee); }
 .end { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin-top: 1.6rem; }
-@media print { :root, body, p, dd, .goal, li::before { color: #000; background: #fff; } .received, .end { display: none; } .project { background: none; border-color: #999; } li { break-inside: avoid; } }
+@media print { :root:root:root, body, p, dd, .goal, li::before { color: #000; background: #fff; } .received, .end { display: none; } .project { background: none; border-color: #999; } li { break-inside: avoid; } }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.top .brand { margin: 0; }
 </style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
 </head>
 <body>
 <main>
-  <a class="brand" href="/">{{logo}}{{name}}</a>
+  <div class="top"><a class="brand" href="/">{{logo}}{{name}}</a><button type="button" class="theme" aria-label="Use dark theme"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></button></div>
   <p class="received">We have your payment details. We will match them with our account and contact you about your batch.</p>
   <h1>{{course}}</h1>
   <p class="goal">{{goal}}</p>
   <dl><dt>Duration</dt><dd>{{duration}}</dd><dt>You will use</dt><dd>{{tools}}</dd></dl>
   <h2>Week by week</h2>
-  <ol>{{weeks}}</ol>
+  <ol class="plan">{{weeks}}</ol>
   <section class="project"><h2>Your final project</h2><p>{{project}}</p></section>
   <div class="end"><button type="button" onclick="print()">Print or save as PDF</button>{{contact}}</div>
 </main>

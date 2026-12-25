@@ -22,7 +22,11 @@ from apex_admin import ADMIN_PAGE, MAX_REQUEST, UPI, Admin, SheetError, qr_image
 FORM = Path(__file__).with_name("enquiry_form.html")
 LOGO = FORM.with_name("apex-logo.png")
 PAYMENT_PAGE = FORM.with_name("payment.html")
-QR_SCRIPT = FORM.with_name("qrcode.js")
+STATIC = {
+    "/qrcode.js": ("text/javascript; charset=utf-8", FORM.with_name("qrcode.js")),
+    "/theme.js": ("text/javascript; charset=utf-8", FORM.with_name("theme.js")),
+    "/theme.css": ("text/css; charset=utf-8", FORM.with_name("theme.css")),
+}
 BROCHURE = FORM.with_name("apex-skill-academy-course-brochure.pdf")
 LEARNING_MODES = ("Online Classes (Google Meet)", "Offline Classroom", "Not decided yet")
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -299,8 +303,9 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             page = syllabus.render(course, COURSE_PLANS[course][0], profile["name"], profile["logo"],
                                    '<a href="/#contact">Contact us</a>')
             self.send_content(200, "text/html; charset=utf-8", page.encode())
-        elif path == "/qrcode.js":
-            self.send_content(200, "text/javascript; charset=utf-8", QR_SCRIPT.read_bytes())
+        elif path in STATIC:
+            kind, file = STATIC[path]
+            self.send_content(200, kind, file.read_bytes())
         elif path == "/healthz":
             self.send_json(200, {"ok": True})
         elif path == "/admin":
