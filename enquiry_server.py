@@ -11,11 +11,12 @@ from ipaddress import ip_address
 from pathlib import Path
 from threading import Lock
 from time import monotonic
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from institute import BUILTIN, COURSE_PLANS, GUIDANCE, Institute, fill_page
+import syllabus
 from apex_admin import ADMIN_PAGE, MAX_REQUEST, UPI, Admin, SheetError, qr_image
 
 FORM = Path(__file__).with_name("enquiry_form.html")
@@ -165,7 +166,35 @@ def forward_enquiry(endpoint, token, raw, courses=COURSES):
     if body.get("demo_follow_up") == "yes":
         enquiry["demo_follow_up"] = True
 
-    request_id = body.get("request_id")
+    return save_enquiry(endpoint, token, enquiry, body.get("request_id"))
+
+
+def forward_payment(endpoint, token, raw, fees):
+    """Save the details of a UPI payment that a student reports. Only the owner can see whether it arrived."""
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "message": "Invalid submission."}
+    name, mobile, course, reference = (
+        body[key].strip() if isinstance(body.get(key), str) else ""
+        for key in ("student_name", "mobile", "course", "reference"))
+    if not 0 < len(name) <= 150:
+        return 400, {"ok": False, "message": "Please enter your name."}
+    if not re.fullmatch(r"[0-9]{10}", mobile):
+        return 400, {"ok": False, "message": "Please enter a valid mobile number."}
+    if course not in fees:
+        return 400, {"ok": False, "message": "Please choose a course from the list."}
+    if not re.fullmatch(r"[0-9]{12}", reference):
+        return 400, {"ok": False, "message": "Enter the 12-digit UPI reference number from your payment app."}
+    return save_enquiry(endpoint, token, {
+        "student_name": "'" + name if name.startswith(FORMULA_START) else name, "mobile": mobile, "course": course,
+        "question": f"PAYMENT REPORTED, check it in your UPI app\nFee: ₹{fees[course]}\nUPI reference: {reference}",
+    }, body.get("request_id"))
+
+
+def save_enquiry(endpoint, token, enquiry, request_id):
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
         return 400, {"ok": False, "message": "Please reload the form and try again."}
     request = Request(
@@ -260,6 +289,16 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_content(200, "image/png", LOGO.read_bytes())
         elif path == f"/{BROCHURE.name}":
             self.send_content(200, "application/pdf", BROCHURE.read_bytes())
+        elif path == "/syllabus":
+            query = parse_qs(self.path.partition("?")[2])
+            course = syllabus.find(self.server.token, query.get("course", [""])[0], query.get("key", [""])[0])
+            profile = self.server.institute.current()
+            if not course or not profile or self.server.institute.from_sheet:
+                self.send_error(404)
+                return
+            page = syllabus.render(course, COURSE_PLANS[course][0], profile["name"], profile["logo"],
+                                   '<a href="/#contact">Contact us</a>')
+            self.send_content(200, "text/html; charset=utf-8", page.encode())
         elif path == "/qrcode.js":
             self.send_content(200, "text/javascript; charset=utf-8", QR_SCRIPT.read_bytes())
         elif path == "/healthz":
@@ -288,6 +327,13 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def fees(self, profile):
+        """Courses with a single plain amount, which can go into a QR code. "From ₹500 a month" cannot."""
+        fees = ({course["name"]: course.get("fee", "") for course in profile["course_details"]}
+                if self.server.institute.from_sheet else {name: fee for name, (_, fee) in COURSE_PLANS.items()})
+        fees = {name: re.sub(r"[₹,\s]", "", fee) for name, fee in fees.items()}
+        return {name: fee for name, fee in fees.items() if re.fullmatch(r"[0-9]{1,6}", fee)}
+
     def render_payment(self, settings):
         profile = self.server.institute.current() or {**BUILTIN, "name": "Institute", "logo": "", "whatsapp": ""}
         phone = profile["whatsapp"] if self.server.institute.from_sheet else settings["phone"]
@@ -296,12 +342,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             message = urlencode({"text": f"Hi {profile['name']}, I have paid my course fee. Here is the receipt."})
             proof = (f'Send the receipt <a href="{escape(f"https://wa.me/{phone}?{message}", quote=True)}" '
                      'target="_blank" rel="noopener noreferrer">on WhatsApp</a>, so we can confirm your seat.')
-        fees = ({course["name"]: course.get("fee", "") for course in profile["course_details"]}
-                if self.server.institute.from_sheet else {name: fee for name, (_, fee) in COURSE_PLANS.items()})
-        # Only a single plain amount can go into the QR code, not "from ₹500 a month".
-        fees = {name: re.sub(r"[₹,\s]", "", fee) for name, fee in fees.items()}
-        options = "".join(f'<option data-fee="{fee}">{escape(name)}</option>' for name, fee in fees.items()
-                          if re.fullmatch(r"[0-9]{1,6}", fee))
+        options = "".join(f'<option data-fee="{fee}">{escape(name)}</option>' for name, fee in self.fees(profile).items())
         upi, demo = escape(settings["upi"]), settings["upi"] == DEMO_UPI
         values = {
             "name": escape(profile["name"]), "upi": upi, "proof": proof,
@@ -389,7 +430,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         if self.route() == "/admin/api":
             self.post_admin()
             return
-        if self.route() != "/enquiries":
+        if self.route() not in ("/enquiries", "/payments"):
             self.send_error(404)
             return
         length = self.headers.get("Content-Length", "")
@@ -409,6 +450,12 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         profile = institute.current()
         if not profile:
             self.send_json(503, {"ok": False, "message": "The form is still starting. Please try again in a minute."})
+            return
+        if self.route() == "/payments":
+            status, result = forward_payment(self.server.endpoint, self.server.token, raw, self.fees(profile))
+            if status == 200 and not institute.from_sheet:
+                result["syllabus"] = syllabus.link(self.server.token, json.loads(raw)["course"].strip())
+            self.send_json(status, result)
             return
         courses = {*profile["courses"], GUIDANCE} if institute.from_sheet else COURSES
         self.send_json(*forward_enquiry(self.server.endpoint, self.server.token, raw, courses))

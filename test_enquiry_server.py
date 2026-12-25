@@ -14,6 +14,7 @@ from unittest.mock import patch
 import apex_admin
 import enquiry_server as app
 import institute
+import syllabus
 
 VALID = {
     "student_name": "Test Student", "mobile": "9876543210", "course": "Spoken English",
@@ -84,6 +85,33 @@ class ServerTest(ServerCase):
         with patch.dict(os.environ, {"UPI_ID": "apex@upi"}):
             self.assertEqual(self.request("GET", "/payment")[1].count(b"data-fee="), 29)
             self.assertNotIn(b'id="copy"', self.request("GET", "/payment")[1])
+
+    def test_syllabus_matches_every_course_and_its_length(self):
+        self.assertEqual({*syllabus.SYLLABUS}, {*institute.COURSE_PLANS})
+        for name, (duration, _) in institute.COURSE_PLANS.items():
+            number, unit = duration.split()
+            self.assertEqual(len(syllabus.SYLLABUS[name]["weeks"]), int(number) * (4 if unit.startswith("month") else 1), name)
+            self.assertTrue(all(len(week) == 2 for week in syllabus.SYLLABUS[name]["weeks"]), name)
+
+    def test_reported_payment_is_saved_and_opens_only_its_syllabus(self):
+        paid = {"student_name": "Asha", "mobile": "9876543210", "course": "Spoken English", "reference": "123456789012",
+                "request_id": "pay-1"}
+
+        def report(**changes):
+            status, body = self.request("POST", "/payments", json.dumps({**paid, **changes}))
+            return status, json.loads(body)
+        status, result = report(fee="1")
+        self.assertEqual(status, 200)
+        saved = self.sheet.saved[0]
+        self.assertIn("Fee: ₹2999\nUPI reference: 123456789012", saved["question"])
+        self.assertNotIn("student_email", saved)
+        self.assertIn(b"Introducing yourself", self.request("GET", result["syllabus"])[1])
+        for path in ("/syllabus", "/syllabus?course=spoken-english", result["syllabus"].replace("spoken-english", "python-for-beginners"),
+                     "/syllabus?course=spoken-english&key=%C3%A9"):
+            self.assertEqual(self.request("GET", path)[0], 404, path)
+        for change in ({"reference": "123"}, {"mobile": "12"}, {"course": "Free"}, {"student_name": ""}):
+            self.assertEqual(report(**change)[0], 400, change)
+        self.assertEqual(len(self.sheet.saved), 1)
 
     def test_payment_page_follows_the_upi_setting(self):
         for upi, status in (("", 404), ("not a upi id", 404), ("<b>@x", 404), ("demo", 200), ("apex@upi", 200)):

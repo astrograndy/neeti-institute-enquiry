@@ -1,0 +1,320 @@
+# Computer Applications & Digital Basics
+> Use a computer with confidence for school work: typing, documents, spreadsheets, slides and safe internet use.
+tools: Windows, Google Docs, Google Sheets, Google Slides
+- Parts of a computer and starting safely | Name each part, log in, open and close programs
+- Keyboard and mouse skills | Daily typing practice and a short typing test
+- Files and folders | Create, rename, move and find files in your own folder
+- Writing in a document | Type a one-page note about yourself
+- Formatting a document | Add headings, lists, a picture and page numbers to a school notice
+- Internet and search | Find facts for a topic and note where each one came from
+- Email basics | Write, reply to and attach a file to a practice email
+- Spreadsheet basics | Enter marks in rows and columns and format the table
+- Simple formulas and charts | Add totals and averages, then draw a bar chart
+- Making slides | Build a five-slide presentation on a school topic
+- Shared folders and online safety | Share a file with the right people and check its settings
+- Project and review | Finish, present and improve your project
+project: A school project folder with a report, a marks sheet with a chart, and a short presentation
+
+# Creative Coding with Scratch
+> Learn how programs think by making animations and games with coding blocks.
+tools: Scratch
+- Meeting Scratch | Move a sprite and make it speak
+- Animation and scenes | Animate a short story with two characters
+- Loops | Make a dancing or walking sprite that repeats
+- Conditions | Make a sprite react when it touches a colour or an edge
+- Variables and scores | Add a score and a timer to a catching game
+- Messages and levels | Move from a start screen to level two
+- Planning your own game | Draw the rules on paper and build the first version
+- Testing and showing | Let a classmate play, fix two problems, then present
+project: A playable game with a score, sound and at least two levels
+
+# AI for School Projects
+> Use AI as a helper for school projects while checking facts and writing in your own words.
+tools: A teacher-led AI assistant, Google Slides
+- What AI can and cannot do | Spot wrong answers in examples shown by the teacher
+- From a topic to questions | Turn one topic into five research questions
+- Checking facts | Compare AI answers with a textbook and two trusted websites
+- Presenting honestly | Make slides in your own words and say how AI helped
+project: A researched presentation with sources and a note on how AI was used
+
+# Digital Safety for Students
+> Stay safe online: protect accounts, spot tricks and know when to ask an adult.
+tools: A phone or computer
+- Passwords, privacy and suspicious links | Make a strong passphrase and sort real messages from fake ones
+- Misleading AI content and getting help | Check a picture and a message, then write a family safety plan
+project: A one-page safety checklist to use at home
+
+# AI for Study & School Projects
+> Study better with AI: make quizzes, understand difficult topics and prepare original work.
+tools: An AI assistant, Google Docs, Google Slides
+- Asking good questions | Rewrite a weak prompt with subject, class and goal
+- Quizzes and revision | Make a quiz for one chapter and correct its mistakes
+- Checking sources | Verify five facts and list the sources
+- Original presentation | Prepare and present a topic in your own words
+project: A revision quiz and an original presentation for one subject
+
+# Python for Beginners
+> Write small working programs and understand how code runs, line by line.
+tools: Python, a beginner code editor
+- First programs | Print messages and take a name as input
+- Variables and data types | Build a marks and percentage calculator
+- Conditions | Decide pass, fail and grade from marks
+- Loops | Print tables and make a number guessing game
+- Lists and text | Store names and search a list
+- Functions | Split a long program into small, named parts
+- Files and errors | Save scores to a file and handle wrong input
+- Quiz project | Build, test and present your quiz
+project: A quiz program that asks questions, keeps score and saves the result
+
+# Prompt Engineering Fundamentals
+> Give AI clear instructions and judge whether the answer is good enough to use.
+tools: An AI assistant
+- How AI answers are made | See why the same question can get different answers
+- Parts of a good prompt | Write prompts with a goal, context, format and limits
+- Comparing and improving | Test two versions and improve the better one
+- Evidence and responsible use | Check claims, protect private details and build a prompt sheet
+project: Ten tested prompts with notes on what worked
+
+# Excel & Google Sheets Essentials
+> Organise information in spreadsheets and turn it into clear answers.
+tools: Microsoft Excel, Google Sheets
+- Rows, columns and formatting | Build a clean monthly expense table
+- Basic formulas | Use SUM, AVERAGE, MIN, MAX and COUNT
+- Sorting, filtering and conditions | Find records and use IF
+- Lookups and clean data | Match two lists with a lookup and remove duplicates
+- Charts and summaries | Make a chart and a simple pivot table
+- Project and review | Finish and explain your workbook
+project: A workbook that records data, calculates totals and shows a chart
+
+# Website Building with AI & No-Code
+> Plan, build and publish a simple website without writing code.
+tools: A no-code website builder, an AI assistant
+- Planning a website | Choose the visitor, the goal and the sections
+- Writing with AI | Draft the text, then correct and shorten it
+- Building the page | Add a heading, pictures, sections and buttons
+- Enquiry form | Add a form and check where answers arrive
+- Phone view and testing | Fix the layout on a phone and test every link
+- Publishing and feedback | Publish, collect feedback and improve
+project: A published one-page website with a working enquiry form
+
+# AI Automation & Workflow Builder
+> Build a workflow that captures an enquiry, saves it, sends a reply and follows up.
+tools: Google Forms, Google Sheets, Gmail, an automation tool, an AI assistant
+- Thinking in workflows | Map an enquiry journey, then save form answers to a sheet
+- Connecting apps | Send an automatic email and an alert to the team
+- AI and decisions | Sort enquiries with AI and take a different path for each type
+- Reminders, testing and errors | Stop reminders after booking, test failures and present
+project: A working enquiry system with a form, sheet, emails and reminders
+
+# Prompt Engineering & AI Productivity
+> Use AI for real study and work tasks, with prompts you can reuse and results you have checked.
+tools: An AI assistant, Google Docs
+- Prompt patterns | Use role, example, step and format patterns
+- Research and writing | Draft a short report from sources you provide
+- Working with files and data | Summarise a document and explain a table
+- Review and reuse | Check errors, protect private data and finish the library
+project: A prompt library of 20 prompts and a checked two-page report
+
+# Data Analytics with Excel, SQL & Power BI
+> Take raw data to a dashboard: clean it, ask questions of it and explain what it shows.
+tools: Microsoft Excel, a SQL database, Power BI Desktop
+- Data and questions | Turn a business problem into questions a dataset can answer
+- Cleaning in Excel | Fix duplicates, blanks, dates and text
+- Formulas and lookups | Join tables with lookups and calculate results
+- Pivot tables and charts | Summarise sales by month, city and product
+- SQL basics | Use SELECT, WHERE and ORDER BY
+- Grouping in SQL | Use GROUP BY and HAVING to total and compare
+- Joining tables | Combine customers, orders and products
+- Power BI basics | Load data and build the first charts
+- Data model and measures | Link tables and write simple DAX measures
+- Dashboard design | Add filters and choose the right chart
+- Project work | Clean, query and build with a new dataset
+- Presenting findings | Explain three findings and take questions
+project: A sales dashboard with a short written recommendation
+
+# Python for Automation
+> Use Python to do repeated file and spreadsheet work for you.
+tools: Python, VS Code, pandas, openpyxl
+- Python refresher | Practise lists, dictionaries and functions
+- Files and folders | Rename and sort many files with one script
+- Reading spreadsheets | Load Excel and CSV files with pandas
+- Cleaning data | Fix missing values, dates and duplicates
+- Calculating and combining | Group, total and merge tables
+- Making reports | Write a formatted Excel report
+- Errors, logs and scheduling | Handle problems and run the script on a schedule
+- Project | Automate one real task and explain it
+project: A script that turns a raw spreadsheet into a finished report
+
+# AI for Career Launch
+> Prepare an honest CV, a simple portfolio and interview answers with help from AI.
+tools: An AI assistant, Google Docs, a no-code website builder
+- Goals and strengths | List your skills with proof and choose three target roles
+- CV and cover letter | Tailor your CV to one real job without adding false claims
+- Portfolio and online profile | Publish one page that shows your work
+- Interview practice | Do two mock interviews and improve your answers
+project: A tailored CV, a portfolio page and a recorded mock interview
+
+# AI Tools for Office Productivity
+> Save time on daily office work while keeping company information safe.
+tools: An AI assistant, Google Workspace or Microsoft 365
+- Safe use at work | Learn what never to paste, then write your first work prompts
+- Email and meetings | Draft replies and turn notes into action points
+- Documents and presentations | Make a report outline and slides from your own notes
+- Spreadsheets and checking | Get help with formulas and verify every result
+project: A personal kit of prompts and templates for your own job
+
+# Excel, Power Query & Reporting Automation
+> Replace copy-paste reporting with a workbook that refreshes in one click.
+tools: Microsoft Excel, Power Query
+- Better tables and formulas | Turn a messy sheet into structured tables
+- Power Query basics | Import and clean a file with repeatable steps
+- Combining files | Merge monthly files from one folder
+- Lookups and joins | Combine tables without long formulas
+- Pivot dashboard | Build linked pivots, charts and slicers
+- Refresh and hand over | Test with new data and write short instructions
+project: A monthly report that updates when a new file is added
+
+# AI Automation for Office Teams
+> Find a slow team process and automate it safely, with a person in control.
+tools: Google Workspace or Microsoft 365, an automation tool, an AI assistant
+- Mapping the process | Draw the current steps and measure the time they take
+- Forms and data | Collect requests in one place
+- Approvals | Send a request to a manager and record the decision
+- AI steps | Summarise or sort requests, with a person checking the result
+- Logs, errors and access | Record each run and limit who can see the data
+- Launch | Test with your team, measure the time saved and present
+project: An approval workflow with a log and a one-page user guide
+
+# AI Chatbots & Knowledge Assistants
+> Build an assistant that answers from your documents and passes on what it does not know.
+tools: A no-code chatbot builder, an AI assistant, Google Docs
+- Choosing the job | Decide the users, the questions and the limits
+- Preparing documents | Clean and organise a small source library
+- Building the assistant | Connect the documents and write its instructions
+- Testing answers | Ask 30 questions and mark right, wrong and unsupported
+- Handing over to a person | Send unanswered questions to the right team member
+- Launch and upkeep | Publish, review questions and plan updates
+project: A tested question-and-answer assistant with a handover to a person
+
+# AI Content Creation & Digital Marketing
+> Plan, make and measure a small marketing campaign with AI as an assistant.
+tools: An AI assistant, Canva, Meta Business Suite, Google Analytics
+- Audience and message | Describe one customer and one clear offer
+- Content planning | Make a four-week content calendar
+- Writing | Draft posts and captions, then edit for facts and tone
+- Images and short videos | Design three posts and script one short video
+- Social media | Schedule posts and reply to comments
+- Search and landing pages | Choose keywords and improve one page
+- Paid ads basics | Plan an ad with audience, budget and goal
+- Measuring results | Read reach, clicks and enquiries, then present
+project: A complete campaign with a calendar, posts, a landing page and a results report
+
+# No-Code Automation for Small Business
+> Make sure no customer enquiry is missed, without hiring a developer.
+tools: Google Forms, Google Sheets, Gmail, an automation tool
+- Your business process | Map how an enquiry reaches you and where it gets lost
+- Capture and alerts | Save enquiries in a sheet and alert your staff
+- Replies and follow-ups | Send a first reply and planned reminders with consent
+- Tracking and launch | Track each status, test everything and go live
+project: An enquiry and follow-up system for your own business
+
+# AI for Marketing & Content
+> Create useful marketing for your business and see which message brings enquiries.
+tools: An AI assistant, Canva, WhatsApp Business
+- Customer and offer | Describe your best customer and write a clear offer
+- Writing campaigns | Draft posts and WhatsApp messages in your own voice
+- Designs and reviews | Make matching designs and check every claim
+- Launch and measure | Run a small campaign and compare two messages
+project: A two-week campaign for your business with a results sheet
+
+# Website & Lead Capture Setup
+> Put your business online with a page that brings enquiries to you.
+tools: A no-code website builder, Google Forms, Google Business Profile
+- Plan and content | Collect your services, photos, prices and contact details
+- Build the page | Create a clear page with call and WhatsApp buttons
+- Lead form | Connect a form to a sheet and an email alert
+- Test and publish | Check on phones, publish and add it to your business profile
+project: A live business page with a tested enquiry form
+
+# Customer Support Chatbots
+> Answer common customer questions quickly and pass difficult ones to your team.
+tools: A no-code chatbot builder, WhatsApp Business
+- Questions customers ask | Collect 25 real questions and write approved answers
+- Conversation design | Plan greetings, menus and polite failures
+- Build and hand over | Create the bot and send hard questions to a person
+- Test and improve | Try sample conversations, fix gaps and launch
+project: A support bot for your business with a handover plan
+
+# Business Dashboards with Google Sheets
+> See sales, expenses and enquiries at a glance and decide faster.
+tools: Google Sheets, Looker Studio
+- Choosing what to measure | Pick five numbers that matter to your business
+- Organising data | Set up clean sheets for sales, expenses and enquiries
+- Building the dashboard | Add totals, charts and filters
+- Weekly report | Share it safely and practise a weekly review
+project: A live dashboard and a one-page weekly report for your business
+
+# Spoken English
+> Speak in everyday situations with clearer pronunciation and less hesitation.
+tools: Practice sheets, a phone for recording
+- Introducing yourself | Record a one-minute introduction
+- Daily routines | Talk about your day in the present tense
+- Asking questions | Practise questions and short answers in pairs
+- Sounds and stress | Work on difficult sounds and word stress
+- Talking about the past | Tell a short story about last week
+- Plans and the future | Discuss plans and make an invitation
+- Shopping and travel | Role-play a shop, a station and a hotel
+- Phone conversations | Make and answer a call politely
+- Opinions | Agree, disagree and give reasons
+- Describing and explaining | Describe a picture and explain a process
+- Group discussion | Take part in two guided discussions
+- Final talk | Give a three-minute talk and compare it with week one
+project: A three-minute talk and a before-and-after recording
+
+# Personality Development
+> Present yourself well, listen better and work with others confidently.
+tools: Practice sheets, a phone for recording
+- Knowing yourself | List strengths, habits and one goal
+- Body language | Practise posture, eye contact and voice
+- Listening and speaking | Practise clear messages and active listening
+- Confidence and nerves | Prepare for a stressful situation step by step
+- Time and goals | Plan a week and review it honestly
+- Working in a team | Solve a group task and share feedback
+- Workplace manners | Practise greetings, email and phone manners
+- Final presentation | Present yourself for three minutes and get feedback
+project: A personal action plan and a three-minute presentation
+
+# Interview Preparation
+> Walk into an interview prepared, with honest and well-organised answers.
+tools: Your CV, practice sheets
+- CV and introduction | Correct your CV and practise "Tell me about yourself"
+- Common questions | Prepare answers with real examples from your life
+- Different interviews | Practise phone, video, group and panel rounds
+- Mock interview | Take a full mock interview and act on the feedback
+project: A corrected CV and a complete mock interview with written feedback
+
+# Computer Basics
+> Start from zero and handle everyday computer and internet tasks on your own.
+tools: Windows, a web browser, Google Docs, Google Sheets
+- Starting a computer | Use the mouse, keyboard, windows and menus
+- Typing | Practise typing and simple corrections
+- Files and folders | Save, find, copy and back up files
+- Documents | Write and print a letter
+- Spreadsheets | Make a household budget with totals
+- Internet and email | Search, send an email and attach a file
+- Online services | Practise filling in forms and see how digital payments work
+- Safety and review | Spot fraud, protect accounts and finish your tasks
+project: A typed letter, a budget sheet and an email sent with an attachment
+
+# IELTS / Communication Skills
+> Understand the IELTS test, practise all four skills and speak and write more clearly.
+tools: IELTS practice material, a phone for recording
+- Test format and starting level | Take a short diagnostic in all four skills
+- Listening | Practise note completion, maps and multiple choice
+- Reading | Practise skimming, scanning and true, false, not given
+- Writing task 1 | Describe a chart, or write a letter for General Training
+- Writing task 2 | Plan and write a clear essay
+- Speaking | Practise parts 1, 2 and 3 with recordings
+- Timed practice | Work under time limits and review your mistakes
+- Mock test | Take a full practice test and plan the next steps
+project: A full practice test with feedback and a personal study plan

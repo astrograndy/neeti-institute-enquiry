@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{course}} syllabus | {{name}}</title>
+<style>
+:root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f4f7ff; background: #090d17; }
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.55; background: radial-gradient(ellipse at 78% 14rem,#14302d80,transparent 30rem), radial-gradient(ellipse at 18% 20rem,#2427519c,transparent 28rem), #090d17; }
+main { width: min(calc(100% - 2rem), 46rem); margin: 0 auto; padding: 1.25rem 0 3rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 650; color: inherit; text-decoration: none; margin-bottom: 1.5rem; }
+.brand img { width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.7rem); line-height: 1.1; letter-spacing: -.035em; margin: 0 0 .7rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; letter-spacing: -.02em; margin: 2.2rem 0 1rem; }
+h3 { font-size: 1.05rem; margin: 0; }
+p, dd { color: #b9c4d4; }
+p { margin: 0; }
+a { color: #abe6ff; }
+:focus-visible { outline: 2px solid #a9eefe; outline-offset: 3px; }
+.received { padding: .85rem 1rem; margin-bottom: 1.5rem; border: 1px solid #8de5ba80; border-radius: .9rem; color: #c8f7df; background: #12382a99; }
+.goal { font-size: 1.1rem; max-width: 60ch; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1.1rem; margin: 1.4rem 0 0; }
+dt { font-weight: 650; }
+dd { margin: 0; }
+ol { list-style: none; counter-reset: week; margin: 0; padding: 0; border-left: 2px solid #6fc7ff55; }
+li { counter-increment: week; position: relative; padding: 0 0 1.25rem 1.4rem; }
+li::before { content: "Week " counter(week); display: block; font-size: .88rem; font-weight: 650; color: #8aebda; }
+li::after { content: ""; position: absolute; left: -.42rem; top: .4rem; width: .7rem; height: .7rem; border-radius: 50%; background: #6fc7ff; }
+.project { padding: 1.1rem 1.25rem; border: 1px solid #ffffff35; border-radius: 1.2rem; background: linear-gradient(145deg,#293441da,#151b28ed); }
+.project h2 { margin: 0 0 .3rem; }
+button { min-height: 2.75rem; font: inherit; font-weight: 650; color: #07202b; cursor: pointer; border: 1px solid #d9f8ff; border-radius: 2rem; padding: .5rem 1.3rem; background: linear-gradient(160deg,#c9f4ff,#7fd3ee); }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin-top: 1.6rem; }
+@media print { :root, body, p, dd, .goal, li::before { color: #000; background: #fff; } .received, .end { display: none; } .project { background: none; border-color: #999; } li { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/">{{logo}}{{name}}</a>
+  <p class="received">We have your payment details. We will match them with our account and contact you about your batch.</p>
+  <h1>{{course}}</h1>
+  <p class="goal">{{goal}}</p>
+  <dl><dt>Duration</dt><dd>{{duration}}</dd><dt>You will use</dt><dd>{{tools}}</dd></dl>
+  <h2>Week by week</h2>
+  <ol>{{weeks}}</ol>
+  <section class="project"><h2>Your final project</h2><p>{{project}}</p></section>
+  <div class="end"><button type="button" onclick="print()">Print or save as PDF</button>{{contact}}</div>
+</main>
+</body>
+</html>
