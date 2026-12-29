@@ -35,6 +35,9 @@ article p { margin: .2rem 0 0; }
 .facts { font-weight: 600; }
 button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font: inherit; font-weight: 650; color: #f5faff; text-decoration: none; cursor: pointer; border: 1px solid #a4d5ec73; border-radius: 2rem; padding: .5rem 1.4rem; }
 .primary { color: #07202b; border-color: #d9f8ff; background: linear-gradient(160deg,#c9f4ff,#7fd3ee); }
+main > p a, main > nav a, main > ul a, h3 a { display: inline-block; padding-block: .35rem; }
+main > ul li + li { margin-top: 0; }
+@media (max-width: 40rem) { main > .button, main > p > .button { width: 100%; } }
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>

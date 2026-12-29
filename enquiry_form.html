@@ -97,7 +97,7 @@ button:disabled { opacity: .65; cursor: wait; }
 .ticket li:nth-child(3)::before { background: var(--violet); }
 .ticket strong { display: block; color: #f4f7ff; }
 
-.ticket ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.ticket ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
 .ticket::before, .ticket::after { top: calc(50% - .65rem); }
 .ticket-section > h2 { margin-bottom: 1.25rem; }
 
@@ -252,6 +252,7 @@ footer p { font-size: .95rem; }
 @media (max-width: 58rem) {
   .course-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .hero, .contact { grid-template-columns: 1fr; }
+  .site-links a:not(.button), #courses-button { display: none; }
   .ridge { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ridge a { min-height: 16rem; } .ridge svg { height: 8rem; } .ridge a:nth-child(3) { border-left: 0; } .ridge a:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .finder { grid-template-columns: repeat(3, minmax(0, 1fr)); } .finder .find { grid-column: 1 / -1; }
@@ -259,7 +260,6 @@ footer p { font-size: .95rem; }
 }
 @media (max-width: 40rem) {
   main, footer { width: calc(100% - 2rem); }
-  .site-links a:not(.button), #courses-button { display: none; }
   .ridge a > span { padding: 1rem 1rem 0; } .ridge strong { font-size: 1.1rem; }
   .finder { grid-template-columns: repeat(2, minmax(0, 1fr)); } .finder label:last-child { grid-column: 1 / -1; }
   .projects li { grid-template-columns: 1fr; }
@@ -274,6 +274,18 @@ footer p { font-size: .95rem; }
   .course-grid, .grid, .choices { grid-template-columns: 1fr; }
   .actions > * { flex: 1 1 100%; }
   .intent button { padding-inline: .5rem; font-size: .95rem; }
+}
+/* Sizes for fingers: 16px fields stop the iPhone zooming in, and links get room around them. */
+.site-links { white-space: nowrap; }
+input:not([type=checkbox],[type=radio]), select, textarea { font-size: 1rem; }
+summary { padding-block: .4rem; } .faq details { padding-block: .7rem; }
+.projects a, .foot a, .course-links a { display: inline-block; padding-block: .4rem; }
+@media (max-width: 40rem) {
+  .flow { padding: 1.25rem; }
+  .ridge a { min-height: 13rem; } .ridge svg { height: 6rem; }
+  .category-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding: 2px 1rem 6px; scrollbar-width: none; }
+  .category-tabs button { flex: none; }
+  .projects li { gap: 0; }
 }
 /* The same button is just below, in the page itself. */
 @media (max-width: 22rem) { .site-links .button { display: none; } }
