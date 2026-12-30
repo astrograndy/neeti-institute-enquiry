@@ -173,6 +173,9 @@ if ($path === '/') {
 if ($path === '/payment' && $pays) {
     send(200, $html, render_payment($site));
 }
+if ($path === '/privacy') {
+    send(200, $html, render_privacy($site));
+}
 if ($path === '/courses') {
     send(200, $html, render_courses($site));
 }

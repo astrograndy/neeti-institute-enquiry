@@ -78,7 +78,7 @@ def build(output, client=False, render=False):
     course = (SOURCE / "course.html").read_text(encoding="utf-8")
     templates = {
         "home": re.sub(r' data-flagship-\w+="[^"]*"', "", app.FORM.read_text(encoding="utf-8")), "payment": app.PAYMENT_PAGE.read_text(encoding="utf-8"),
-        "syllabus": (SOURCE / "syllabus.html").read_text(encoding="utf-8"), "courses-button": button,
+        "syllabus": (SOURCE / "syllabus.html").read_text(encoding="utf-8"), "courses-button": button, "privacy": (SOURCE / "privacy.html").read_text(encoding="utf-8"),
         "course": course.replace('<link rel="icon" href="/favicon.png">\n', "").replace('<img src="{{logo}}" alt="">', "{{logo}}"),
         **{page.stem: page.read_text(encoding="utf-8") for page in (SOURCE / "php" / "templates").glob("*.html")},
     }

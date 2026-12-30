@@ -443,7 +443,7 @@ summary { padding-block: .4rem; } .faq details { padding-block: .7rem; }
       <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <button id="send" class="primary" type="submit"><span class="spinner" aria-hidden="true" hidden></span><span id="send-label">Send question</span></button>
       <p id="status" role="status"></p>
-      <small class="form-note">We use your details only to answer your enquiry and arrange your demo.</small>
+      <small class="form-note">We use your details only to answer your enquiry and arrange your demo. <a href="/privacy">Privacy</a></small>
     </form>
   </div>
   <div class="panel success" id="success" aria-labelledby="confirmation" hidden>
@@ -466,14 +466,10 @@ summary { padding-block: .4rem; } .faq details { padding-block: .7rem; }
 </main>
 <footer>
   <!--SHOWCASE courses--><nav class="course-links" aria-label="All courses"><h2><a href="/courses">All courses and fees</a></h2><!--COURSE-LINKS--></nav><!--/SHOWCASE-->
-  <details>
-    <summary>How we use your details</summary>
-    <p>We collect your name, mobile number, email, course and question. They are stored in Google Sheets so our counsellors can reply and arrange your demo. We send follow-up emails only if you ask for them. To see, correct or delete your details, call {{phone}}.</p>
-  </details>
   <div class="foot">
     <div class="brand">{{logo}}{{name}}</div>
     <p>{{address}}<br><a href="tel:{{tel}}">{{phone}}</a></p>
-    <nav aria-label="Footer"><a href="#courses">Courses</a> <a href="#faq">FAQ</a> <!--PAY-LINK--> <a href="#contact">Contact</a><!--SOCIAL--></nav>
+    <nav aria-label="Footer"><a href="#courses">Courses</a> <a href="#faq">FAQ</a> <!--PAY-LINK--> <a href="#contact">Contact</a> <a href="/privacy">Privacy</a><!--SOCIAL--></nav>
   </div>
 </footer>
 <a class="button" id="to-top" href="#top" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a>
@@ -734,6 +730,7 @@ if (document.querySelector('#category-tabs')) startShowcase();
 const wanted = new URLSearchParams(location.search).get('course');
 const chosen = wanted && Array.from(courseSelect.options).find(option => option.dataset.id === wanted);
 if (chosen) openForm('demo', chosen.value);
+else if (new URLSearchParams(location.search).has('demo')) openForm('demo');
 // Drop a +91 or 0 prefix, but never cut digits off: a wrong length must stay visible as an error.
 mobile.addEventListener('input', () => {
   const digits = mobile.value.replace(/[^0-9]/g, '').replace(/^(?:0091|91|0)(?=[6-9][0-9]{9}$)/, '');

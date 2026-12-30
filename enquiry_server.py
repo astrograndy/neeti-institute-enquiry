@@ -284,7 +284,7 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         page = page.replace("<!--COURSE-LINKS-->", seo.course_links()).replace("<!--PATHS-->", seo.paths())
         page = page.replace("<!--PROJECTS-->", seo.projects()).replace("<!--TRAINEES-->", seo.trainees())
         page = page.replace("<!--FAQS-->", seo.faqs()).replace("<!--CATALOGUE-->", seo.catalogue())
-        if payment_upi() or (self.server.admin.enabled and settings["payments_enabled"]):
+        if self.takes_payments():
             page = page.replace("<!--PAY-LINK-->", '<a href="/payment">Pay fees</a>')
             page = page.replace("<!--PAY-->", '<p class="pay">Already joined? <a href="/payment">Pay your course fee</a></p>')
         for key, value in ({} if institute.from_sheet else settings["flagship"]).items():
@@ -329,6 +329,12 @@ class EnquiryHandler(BaseHTTPRequestHandler):
             self.send_content(200, "application/xml; charset=utf-8", seo.sitemap(self.server.institute.from_sheet).encode())
         elif (path == "/courses" or path.startswith("/courses/")) and not self.server.institute.from_sheet:
             self.send_course(path)
+        elif path == "/privacy":
+            profile = self.server.institute.current()
+            if not profile:
+                self.send_content(503, "text/html; charset=utf-8", WAITING_PAGE, 5)
+                return
+            self.send_page(seo.render_privacy(profile, self.server.institute.from_sheet))
         elif path == "/healthz":
             self.send_json(200, {"ok": True})
         elif path == "/admin":
@@ -368,7 +374,15 @@ class EnquiryHandler(BaseHTTPRequestHandler):
         else:
             profile = self.server.institute.current()
             page = seo.render_course(seo.COURSE_SLUGS[name], profile) if name else seo.render_courses(profile)
-            self.send_content(200, "text/html; charset=utf-8", page.encode())
+            self.send_page(page)
+
+    def takes_payments(self):
+        return payment_upi() or (self.server.admin.enabled and self.server.admin.settings()["payments_enabled"])
+
+    def send_page(self, page):
+        if self.takes_payments():
+            page = page.replace("<!--PAY-LINK-->", '<a href="/payment">Pay fees</a>')
+        self.send_content(200, "text/html; charset=utf-8", page.encode())
 
     def fees(self, profile):
         """Courses with a single plain amount, which can go into a QR code. "From ₹500 a month" cannot."""

@@ -132,7 +132,7 @@ class ServerTest(ServerCase):
         titles, descriptions = set(), set()
         home = self.request("GET", "/")[1].decode()
         locations = re.findall(r"<loc>(.*?)</loc>", self.request("GET", "/sitemap.xml")[1].decode())
-        self.assertEqual(len(locations), 31)
+        self.assertEqual(len(locations), 32)
         for location in locations:
             path = location.removeprefix(institute.APEX_SITE)
             status, body = self.request("GET", path)
@@ -147,7 +147,7 @@ class ServerTest(ServerCase):
                 json.loads(data)
             if path.startswith("/courses/"):
                 self.assertIn(f'href="{path}"', home)
-        self.assertEqual((len(titles), len(descriptions)), (31, 31))
+        self.assertEqual((len(titles), len(descriptions)), (32, 32))
         self.assertEqual(self.request("GET", "/courses/none")[0], 404)
         self.assertEqual(self.request("GET", "/courses/")[0], 301)
 
@@ -250,6 +250,13 @@ class SheetInstituteTest(ServerCase):
             self.assertIn(text, page)
         for text in ("Apex", "apex", "Hazaribagh", "2,999", "8002471685", "@gmail.com", "javascript:", 'id="trainee-profile"'):
             self.assertNotIn(text, page)
+
+    def test_privacy_page_names_only_this_institute(self):
+        self.server.institute.load()
+        status, content = self.request("GET", "/privacy")
+        self.assertEqual(status, 200)
+        self.assertIn("Sharma &lt;Classes&gt;", content.decode())
+        self.assertNotRegex(content.decode(), r"Apex|apex|Hazaribagh|8002471685|\{\{(?!name)|/favicon")
 
     def test_optional_details_appear_only_when_given(self):
         self.server.institute.load()

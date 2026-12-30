@@ -238,9 +238,20 @@ function render_home(array $site): string
     ]), $site);
 }
 
-function plain_page(string $head, string $body, array $site): string
+function plain_page(string $head, string $body, array $site, string $demo = '/?demo=1#contact'): string
 {
-    return finish(fill(template('course'), ['head' => $head . "\n" . icon($site), 'body' => $body, 'name' => e($site['institute']['name']), 'logo' => logo($site)]), $site);
+    $info = $site['institute'];
+    $page = str_replace('<!--PAY-LINK-->', $site['payment']['upi'] !== '' ? '<a href="/payment">Pay fees</a>' : '', template('course'));
+    return finish(fill($page, ['head' => $head . "\n" . icon($site), 'body' => $body, 'name' => e($info['name']), 'logo' => logo($site),
+        'address' => e($info['address']), 'phone' => e($info['phone']), 'tel' => telephone($site), 'demo_link' => $demo]), $site);
+}
+
+function render_privacy(array $site): string
+{
+    $info = $site['institute'];
+    $body = fill(template('privacy'), ['name' => e($info['name']), 'phone' => e($info['phone']), 'tel' => telephone($site)]);
+    return plain_page(tags("Privacy | {$info['name']}", "What {$info['name']} collects on this website, how it is used, and how to see, correct or delete your details.",
+        '/privacy', $site), $body, $site);
 }
 
 function breadcrumb(array $steps): array
@@ -288,7 +299,7 @@ function render_course(array $course, array $site): string
             'provider' => organisation($site), 'offers' => ['@type' => 'Offer', 'category' => 'Paid', 'price' => (string) $course['fee'], 'priceCurrency' => 'INR'],
             'hasCourseInstance' => array_map(fn($mode) => ['@type' => 'CourseInstance', 'courseMode' => $mode, 'courseSchedule' => $schedule],
                 ['both' => ['Online', 'Onsite'], 'online' => ['Online'], 'classroom' => ['Onsite']][$site['institute']['modes']])],
-        breadcrumb(['Home' => '/', 'Courses' => '/courses', $course['name'] => $path])]]), $body, $site);
+        breadcrumb(['Home' => '/', 'Courses' => '/courses', $course['name'] => $path])]]), $body, $site, '/?course=' . $course['id'] . '#contact');
 }
 
 function render_courses(array $site): string
@@ -333,7 +344,7 @@ function render_syllabus(array $course, array $site): string
 
 function sitemap(array $site): string
 {
-    $paths = ['/', '/courses', ...array_map(fn($course) => '/courses/' . $course['id'], array_values(courses($site)))];
+    $paths = ['/', '/courses', ...array_map(fn($course) => '/courses/' . $course['id'], array_values(courses($site))), '/privacy'];
     return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
         . implode('', array_map(fn($path) => '<url><loc>' . e(address() . $path) . "</loc></url>\n", $paths)) . "</urlset>\n";
 }

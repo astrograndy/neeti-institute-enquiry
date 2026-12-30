@@ -9,6 +9,7 @@ from institute import APEX_SITE, COURSE_PLANS, COURSE_PRACTICE, FAQS, TRAINEES
 from syllabus import SYLLABUS, slug
 
 PAGE = Path(__file__).with_name("course.html")
+PRIVACY = Path(__file__).with_name("privacy.html")
 CITY = "Hazaribagh"
 # (section title, who the courses are for, courses). Keep in step with the tabs in enquiry_form.html.
 GROUPS = [
@@ -176,9 +177,24 @@ def course_description(course):
     return next((text for text in options if len(text) <= 165), options[-1])
 
 
-def fill(head, body, profile):
-    values = {"head": head, "body": body, "name": escape(profile["name"]), "logo": escape(profile["logo"])}
-    return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], PAGE.read_text(encoding="utf-8"))
+def fill(head, body, profile, demo_link="/?demo=1#contact"):
+    values = {key: escape(profile[key]) for key in ("name", "logo", "address", "phone")}
+    values |= {"head": head, "tel": re.sub(r"[^0-9+]", "", profile["phone"]), "demo_link": demo_link}
+    put = lambda text: re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], text)
+    values["body"] = body if body is not None else put(PRIVACY.read_text(encoding="utf-8"))
+    page = PAGE.read_text(encoding="utf-8")
+    if not profile["logo"]:
+        page = page.replace('<img src="{{logo}}" alt="">', "").replace('<link rel="icon" href="/favicon.png">\n', "")
+    elif profile["logo"] != "/apex-logo.png":
+        page = page.replace('href="/favicon.png"', 'href="{{logo}}"')
+    return put(page)
+
+
+def render_privacy(profile, from_sheet=False):
+    base = site(from_sheet)
+    head = tags(f'Privacy | {profile["name"]}', f'What {profile["name"]} collects on this website, how it is used, and how to see, correct or delete your details.',
+                "/privacy", base, profile["logo"] if from_sheet else "/share.png")
+    return fill(head, None, profile)
 
 
 def breadcrumb(base, *steps):
@@ -221,7 +237,8 @@ def render_course(course, profile):
               "courseSchedule": {"@type": "Schedule", "repeatFrequency": "Weekly", "repeatCount": len(topics)}}
              for mode in ("Online", "Onsite")]},
         breadcrumb(base, ("Home", "/"), ("Courses", "/courses"), (course, path))]}
-    return fill(tags(course_title(course), course_description(course), path, base) + "\n" + json_ld(data), body, profile)
+    return fill(tags(course_title(course), course_description(course), path, base) + "\n" + json_ld(data), body, profile,
+                f"/?course={slug(course)}#contact")
 
 
 def render_courses(profile):
@@ -250,6 +267,6 @@ def robots(from_sheet):
 
 def sitemap(from_sheet):
     base = site(from_sheet)
-    paths = ["/"] + ([] if from_sheet else ["/courses", *(f"/courses/{name}" for name in COURSE_SLUGS)])
+    paths = ["/"] + ([] if from_sheet else ["/courses", *(f"/courses/{name}" for name in COURSE_SLUGS)]) + ["/privacy"]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "".join(f"<url><loc>{escape(base + path)}</loc></url>\n" for path in paths) + "</urlset>\n")

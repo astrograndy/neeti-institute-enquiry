@@ -71,13 +71,21 @@ class AdminPanelTest(unittest.TestCase):
         site["show"]["projects"] = False
         status, result = self.post("save", {"site": site, "version": "new"})
         self.assertEqual((status, result.get("problems")), (200, None))
-        for path in ("/", "/courses", "/courses/class-10-maths", "/payment"):
+        for path in ("/", "/courses", "/courses/class-10-maths", "/payment", "/privacy"):
             page = self.get(path)
             self.assertIn("Sunrise &lt;Coaching&gt;", page)
             self.assertIn("--brand:#7a1f3d", page)
             self.assertNotRegex(page, r"Apex|Hazaribagh|8002471685|\{\{|<!--[A-Z]")
         self.assertIn("₹1,25,000", self.get("/courses"))
         self.assertEqual(self.post("save", {"site": site, "version": "new"})[0], 409)
+
+    def test_course_and_privacy_pages_share_the_header_and_footer(self):
+        course = self.get("/courses/python-for-beginners")
+        self.assertIn('class="button primary" href="/?course=python-for-beginners#contact">Book', course)
+        for page in (course, self.get("/courses"), self.get("/privacy")):
+            for link in ("/", "/courses", "/#faq", "/payment", "/privacy", "tel:+918002471685"):
+                self.assertIn(f'href="{link}"', page)
+        self.assertIn('href="/privacy"', self.get("/"))
 
     def test_a_client_copy_has_nothing_of_apex(self):
         site = self.root.parent / "client"
